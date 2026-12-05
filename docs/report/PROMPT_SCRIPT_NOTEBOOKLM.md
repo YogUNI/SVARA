@@ -1,55 +1,63 @@
-# Panduan & Prompt Super Detail untuk Generate Script Presentasi di NotebookLM
+# Panduan & Prompt untuk Generate Script Presentasi di NotebookLM
 
-Kalau lu mau generate atau poles ulang **script presentasi** langsung di **NotebookLM** biar sinkron 100% sama slide PDF yang baru jadi, ikutin langkah ini:
-
-## 1. Sumber (Sources) yang Dicentang di NotebookLM
-1. **Wajib Upload & Centang:** `SVARA_Smart_Voice_Assistant_(2).pdf` (file PPT 19 slide lu).
-2. **Sangat Disarankan Ikut Dicentang:** [MATERI_PRESENTASI_NOTEBOOKLM_SVARA.md](file:///c:/Users/Axioo%20Pongo/SVARA/docs/report/MATERI_PRESENTASI_NOTEBOOKLM_SVARA.md) (supaya NotebookLM punya konteks sejarah TTS Ardi/Gadis, bug 3,5 detik, dan detail log eksperimen secara lengkap tanpa ngarang).
+> **Catatan Batas Karakter NotebookLM:** Kolom chat NotebookLM membatasi panjang teks per pesan (sekitar ~2.000 karakter; kalau kepanjangan tombol panah kirim `↑` jadi abu-abu/tidak bisa diklik). Karena itu, gunakan **Versi Chat Langsung (< 1.800 karakter)** di bawah ini, atau masukkan versi lengkap sebagai **Catatan (`+ Buat catatan`)** di panel Sumber!
 
 ---
 
-## 2. Prompt Lengkap (Tinggal Copy-Paste ke Chat NotebookLM)
+## 1. Sumber (Sources) yang Dicentang di NotebookLM
+Pastikan sumber berikut sudah di-upload dan dicentang di panel kiri:
+- `SVARA_Smart_Voice_Assistant_(2).pdf` (file PPT 19 slide lu)
+- `MATERI_PRESENTASI_NOTEBOOKLM_SVARA.md` (dan boleh ikut dicentang file laporan Bab 1–8)
+
+---
+
+## 2. Prompt Versi Chat Langsung (Pas < 1.800 Karakter — Dijamin Bisa Dikirim)
+
+### Langkah 1 — Copy-Paste Prompt Ini (Untuk Slide 1–10)
+```text
+Buatkan naskah bicara presentasi LENGKAP dari Slide 1 sampai Slide 19 berdasarkan sumber PDF SVARA_Smart_Voice_Assistant_(2).pdf dan sumber materi SVARA yang dicentang.
+
+Gaya Bahasa & Presenter:
+- Bahasa Indonesia lisan mahasiswa Teknik Informatika Universitas Mercu Buana yang "ambis", sopan ke Bapak/Ibu Dosen, luwes, mengalir natural, tidak kaku, dan BEBAS klise AI ("Di era modern...", "Tidak dapat dipungkiri...", "Luar biasa bukan?").
+- Bagi 2 presenter + transisi operan:
+  * Haikal (Muhammad Vicky Haikal): Slide 1-2, 11 (uji live 6 Nov anjlok 78%), 15-18 (demo 3D, hasil 92%, 4 error).
+  * Yoga (Yoga Gusti Rachmadi): Slide 3-10 (audit FSC, TTS Ardi/Gadis 4.495 frasa -> 26.970 klip augmentasi -> 24k bilingual 0 bocor -> wav2vec2 94,4M param -> paritas sinyal -> 99,14% & Split B1 95,87%), 12-14 (solusi 3 lapis, anchor 124 rekaman Haikal 5x oversampling, ONNX INT8 90,87 MB), dan Slide 19.
+
+Aturan Akurasi Wajib:
+1. Ikuti urutan persis Slide 1-19 tanpa loncat/gabung dan jangan mengarang angka.
+2. Slide 13: tegaskan 100,00% itu Kalibrasi Domain Anchor (124 klip Haikal), BUKAN generalisasi unseen (uji nyatanya 92,00% di Slide 16).
+3. Luruskan halus saat bicara: Slide 3 fokus ke 100% overlap data uji Split A (248/248); Slide 8 & 14 baca "deviasi" (bukan deviansi); Slide 18 jelaskan 4 error mengerucut ke 3 pola kotak (ID 3 & 9, 10, 18).
+
+Format per Slide (target total ~13-15 menit):
+- Slide X - Judul | Pembicara & Durasi
+- Poin Visual Ditunjuk (1 kalimat)
+- Script Bicara (paragraf tutur siap baca ~100-130 kata, jangan bullet)
+- Kalimat Transisi
+
+Tulis Slide 1 sampai Slide 10 dulu biar detail dan nggak kepotong.
+```
+
+### Langkah 2 — Setelah Beres, Balas Chat Lanjutan Ini (Untuk Slide 11–19 + Q&A Dosen)
+```text
+Lanjutkan sekarang untuk Slide 11 sampai Slide 19 dengan gaya bahasa, pembagian Yoga/Haikal, aturan akurasi, dan format yang sama persis. Setelah Slide 19, tambahkan "Simulasi 8 Pertanyaan Kritis Dosen + Jawaban Siap Pakai" (bahas Split A vs B1, End-to-End vs Cascaded, TTS Prosody Trap, 100% Anchor vs 92% Live, latensi CPU 3.070 ms vs 1,72 s, error Lighting 70%, kompresi INT8 3,97x, dan Reject Threshold 0,65).
+```
+
+---
+
+## 3. Alternatif Kalau Mau Sekali Jalan (Pakai Fitur "+ Buat catatan" di Sumber)
+Jika ingin instruksi super detail masuk semua tanpa kena batas chat:
+1. Di panel kiri **Sumber**, klik **`+ Buat catatan`**.
+2. Paste versi prompt lengkap di bawah ini ke catatan tersebut, lalu klik titik tiga (`⋮`) -> **Konversi ke sumber** (pastikan ikut tercentang).
+3. Di kolom chat tinggal ketik singkat:  
+   `Jalankan instruksi dari sumber Catatan Prompt Script untuk membedah semua 19 slide pada SVARA_Smart_Voice_Assistant_(2).pdf. Mulai dari Slide 1-10 dulu.`
 
 ```text
-Bertindaklah sebagai pelatih presentasi dan co-pilot akademik untuk dua mahasiswa Teknik Informatika Universitas Mercu Buana yang "ambis", menguasai teknis Deep Learning secara mendalam, jujur terhadap data eksperimen, namun membawakan presentasi dengan gaya bicara manusia sehari-hari yang sopan ke dosen, luwes, mengalir natural, dan tidak kaku seperti membaca teks atau tulisan AI.
+Bertindaklah sebagai pelatih presentasi untuk dua mahasiswa Teknik Informatika Universitas Mercu Buana (Yoga Gusti Rachmadi & Muhammad Vicky Haikal) yang "ambis", menguasai Deep Learning, jujur terhadap data eksperimen, dan berbicara dengan Bahasa Indonesia sehari-hari yang sopan ke dosen, mengalir natural, tidak kaku seperti teks makalah/AI.
 
-Nama presenter:
-1. Yoga Gusti Rachmadi (Yoga) — Fokus pada audit dataset, pipeline TTS -> augmentasi, arsitektur wav2vec 2.0, paritas sinyal, eksperimen training/Split B1, debugging Prosody Trap, anchor calibration, kuantisasi ONNX INT8, & penutup roadmap.
-2. Muhammad Vicky Haikal (Haikal) — Fokus pada pembukaan & latar belakang masalah End-to-End vs Cascaded, pengalaman uji lapangan 6 November yang anjlok ke 78%, integrasi demo Web 3D Digital Twin, hasil uji live 7 November (92%), dan bedah 4 error yang tersisa.
-
-TUGAS UTAMA:
-Buatkan NASKAH BICARA PRESENTASI LENGKAP (slide-by-slide, dari Slide 1 sampai Slide 19 tanpa satu slide pun terlewat atau digabung) berdasarkan isi visual dan angka pada sumber PDF `SVARA_Smart_Voice_Assistant_(2).pdf` (serta konteks teknis pendukung dari sumber materi SVARA jika tersedia).
-
-ATURAN KETAT ISI & AKURASI DATA (WAJIB DIPATUHI):
-1. Wajib ikuti urutan persis Slide 1 sampai Slide 19 pada PDF. Jangan mengubah, mengarang, atau membulatkan angka secara menyesatkan.
-2. Jelaskan alur cerita sejarah proyeknya dengan jujur dan mengalir: mulai dari nemu dataset FSC (30.043 klip Bahasa Inggris) + sadar Split A tumpang tindih 100% (248/248 frasa) -> bikin frasa Indonesia sendiri pakai NLP Lexicon (4.495 frasa) -> disuarakan pakai Microsoft Edge Neural TTS (Ardi & Gadis, 8.990 klip) -> diaugmentasi akustik jadi 26.970 klip -> disusun dataset bilingual seimbang 24.000 klip (12k ID / 12k EN) dengan 0 kebocoran -> dilatih pakai wav2vec2-base (94,4M param, frozen CNN 7 layer + 12 Transformer + 3 decoupled heads) -> skor lab 99,14% bilingual dan 95,87% Split B1 -> TAPI saat uji mic live 6 November anjlok ke 78,00% karena bug frontend potong audio 3,5s dan Synthetic Prosody Trap -> diperbaiki pakai buffer 5,0s + GPU Pitch Shifting 10 profil nada manusia + SpecAugment + kalibrasi 124 rekaman suara asli Haikal (5x oversampling) -> dikompresi ke ONNX INT8 (90,87 MB) -> tembus 92,00% (46/50) pada uji live 7 November di Web 3D.
-3. WAJIB TEKANKAN KEJUJURAN METRIK PADA SLIDE 13: Jelaskan secara eksplisit bahwa angka 100,00% pada Slide 13 adalah hasil Kalibrasi Domain Anchor pada 124 rekaman Haikal agar model mengenal karakteristik suara manusia asli—BUKAN klaim generalisasi unseen. Bukti generalisasi nyatanya adalah 50 kueri live pada Slide 16 (92,00%).
-4. LURUSKAN 3 DETAIL KECIL DI VISUAL SLIDE SECARA HALUS SAAT BICARA (tanpa perlu menjelekkan slide):
-   - Di Slide 3 grafik kiri tertulis kecil "5% Tumpang Tindih" di batang Data Latih: arahkan ucapan fokus pada fakta 100% tumpang tindih pada Data Uji Split A (248/248 frasa uji pernah muncul di data latih).
-   - Di Slide 8 dan Slide 14 tertulis "Deviansi": saat diucapkan secara lisan, gunakan kata baku "deviasi".
-   - Di Slide 18 terdapat 4 kotak layout tetapi hanya 3 kotak yang terisi (ID 3 & 9, ID 10, ID 18): jelaskan secara natural bahwa 4 kueri yang meleset dari 50 kueri (92%) itu mengerucut ke 3 pola akar masalah yang tampil di layar.
-
-ATURAN GAYA BAHASA LISAN (ANTI-AI & ANTI-KAKU):
-- Gunakan Bahasa Indonesia lisan mahasiswa yang sopan ke Bapak/Ibu Dosen (sapaan "Bapak/Ibu Dosen"), pakai kata ganti "kami" saat bicara formal atau "kita" saat menjelaskan logika teknis secara santai, boleh pakai diksi sehari-hari yang wajar & profesional (misalnya: "nah menariknya...", "awal-awalnya kami sempat kaget...", "jujur aja pas dites langsung...", "biar nggak berat di CPU...", "ternyata ketemu biang keroknya...").
-- DILARANG KERAS memakai kalimat klise khas AI atau teks makalah kaku seperti: "Di era modern yang serba cepat ini", "Sebagaimana kita ketahui bersama", "Tidak dapat dipungkiri bahwa", "Mari kita selami lebih dalam", "Dengan demikian dapat disimpulkan bahwa", atau kalimat retoris berlebihan seperti "Luar biasa sekali, bukan?".
-- Naskah ucapan HARUS berbentuk paragraf tutur siap baca (spoken script) dengan penanda intonasi ringan seperti `[jeda singkat]` atau **cetak tebal** di kata/angka yang perlu ditekankan—JANGAN menulis naskah bicara dalam bentuk poin-poin bullet!
-
-FORMAT OUTPUT YANG DIMINTA:
-Untuk SETIAP slide dari Slide 1 hingga Slide 19, tampilkan dengan struktur konsisten ini:
-- **Slide [Nomor] — [Judul Singkat]**
-- **Pembicara:** [Yoga / Haikal] | **Estimasi Durasi:** [contoh: ~45 detik]
-- **Poin Visual yang Ditunjuk di Layar:** [1 kalimat singkat: bagian mana di slide yang perlu diarahkan/ditunjuk]
-- **Script Bicara (Siap Ucap):** [Teks ucapan lengkap, mengalir, panjang pas ~90–140 kata per slide agar total durasi presentasi 19 slide berkisar 13–15 menit]
-- **Kalimat Transisi ke Slide Berikutnya:** [1 kalimat penghubung yang mulus, termasuk kalimat operan kalau berganti pembicara antara Haikal dan Yoga]
-
-TAMBAHAN DI AKHIR OUTPUT:
-Setelah Slide 19 selesai, buatkan bagian **"Simulasi 8 Pertanyaan Kritis Dosen + Jawaban Siap Pakai"** yang membahas:
-1. Perbedaan Split A vs Split B1 dan kenapa akurasi turun dari 99,60% ke 95,87%.
-2. Mengapa tidak pakai Whisper/ASR + LLM saja (Cascaded) dibanding wav2vec2 End-to-End.
-3. Bagaimana mengatasi keterbatasan data Bahasa Indonesia (TTS Ardi/Gadis + Prosody Trap).
-4. Penjelasan jujur soal validasi 100% di Slide 13 (anchor calibration) vs 92% di uji live.
-5. Kenapa latensi CPU masih 3,07 detik (RTF 1,2283) dan beda dengan angka 1,72 detik di live tester.
-6. Kenapa akurasi di kategori Lighting (70%) lebih rendah dibanding Media/Appliances/System (100%).
-7. Apakah kuantisasi INT8 merusak akurasi model? (jelaskan max deviasi 0,000001 & kompresi 3,97x).
-8. Bagaimana mekanisme Reject Threshold 0,65 bekerja saat user salah bicara atau ada noise.
+ATURAN KETAT ISI & AKURASI:
+1. Wajib ikuti urutan persis Slide 1 sampai Slide 19 pada PDF SVARA_Smart_Voice_Assistant_(2).pdf tanpa melewatkan satu slide pun dan tanpa mengarang angka.
+2. Jelaskan alur sejarah riset dengan jujur: temuan dataset FSC (30.043 klip Inggris) & tumpang tindih 100% Split A (248/248 frasa) -> bikin 4.495 frasa Indonesia (NLP Lexicon) -> TTS Ardi & Gadis (8.990 klip) -> augmentasi akustik (26.970 klip) -> dataset bilingual seimbang 24.000 klip (0 bocor) -> wav2vec2-base (94,4M param, frozen CNN 7 layer + 12 Transformer + 3 decoupled heads) -> skor lab 99,14% & Split B1 95,87% -> uji live 6 Nov anjlok 78,00% (bug 3,5s + Synthetic Prosody Trap) -> perbaikan buffer 5,0s + GPU Pitch Shifting 10 profil nada + SpecAugment + 124 rekaman asli Haikal (5x oversampling) -> ONNX INT8 (90,87 MB) -> uji live 7 Nov naik +14% jadi 92,00% (46/50) di Web 3D.
+3. Slide 13 WAJIB ditegaskan: 100,00% adalah Kalibrasi Domain Anchor pada 124 rekaman Haikal, BUKAN klaim unseen generalization.
+4. Luruskan halus 3 typo visual: Slide 3 fokus ke 100% overlap Split A (248/248 frasa); Slide 8 & 14 baca "deviasi"; Slide 18 jelaskan 4 error mengerucut ke 3 pola akar masalah (ID 3 & 9, ID 10, ID 18).
+5. Gaya bahasa lisan siap ucap (bukan bullet points), dilarang klise AI ("Di era modern...", "Tidak dapat dipungkiri...", "Luar biasa sekali bukan?").
 ```

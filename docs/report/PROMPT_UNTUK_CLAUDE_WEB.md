@@ -32,14 +32,14 @@ PANDUAN PENULISAN & FORMATTING WAJIB (STRICT ACADEMIC CONSTRAINTS):
    - DILARANG menggunakan kata-kata klise khas AI seperti: "Di era digital yang berkembang pesat ini", "Menyelami lebih dalam", "Sebagai kesimpulan akhir", "Sangat revolusioner", "Penting untuk digarisbawahi", "Bagaikan pisau bermata dua", "Secara komprehensif", atau kalimat pembuka basa-basi yang repetitif.
    - Hindari gaya penulisan poin-poin ringkas yang dangkal. Uraikan setiap sub-bab dalam paragraf ilmiah yang utuh, mendalam, kaya penjelasan teknis, dan dilengkapi argumentasi matematis serta metodologis yang kuat.
 
-4. Integritas Data & Angka Eksperimen (Zero Fabrication):
-   - Pertahankan seluruh angka kuantitatif, metrik evaluasi, arsitektur, dan nilai eksperimen persis sesuai data empiris pada file terlampir:
-     * Korpus dwibahasa: 24.000 audio (12.000 ID + 12.000 EN), 31 intent kanonikal.
-     * Partisi: Train 70% (16.800), Valid 15% (3.600), Test 15% (3.600) dengan Zero Data Leakage.
-     * Hasil pengujian: Unseen Indonesian Test (Exact Match 99,50%), FSC English Test (98,83%), Combined (99,14%).
-     * Pelatihan Phase 14: 10 Epochs pada GPU RTX 4060 dengan AMP FP16, Train Loss 4,2130, Val Loss 0,7546, Val Exact Match 100,00%.
-     * Kuantisasi Dynamic INT8: 360,34 MB -> 90,87 MB (Kompresi 3,97x), selisih numerik delta <= 10^-6 (PASSED), latensi CPU rata-rata 1,5 detik.
-     * Real-World Field Test: 50 sampel manusia nyata, 46 berhasil (Exact Match 92,00%), acceptance rate 100,00%, RTF 1,228.
+4. Integritas Data & Kejujuran Eksperimen (Zero Fabrication):
+   - Pertahankan seluruh angka kuantitatif, versi pustaka, hyperparameter, dan nilai eksperimen persis sesuai fakta pada file terlampir:
+     * Audit FSC: 30.043 klip, 100% kalimat uji Split A tumpang tindih dengan training (248/248 frasa).
+     * Korpus SVARA Balanced Bilingual: 24.000 audio (12.000 ID + 12.000 EN), 31 intent, partisi 70/15/15 (16.800 / 3.600 / 3.600), lolos 8 dimensi Zero Data Leakage.
+     * Evolusi & Hasil Uji Terisolasi: Awal ID 81,94% (155 klip) -> Robust ID 92,26% -> Produksi Bilingual 24K (best epoch 7 Val 98,69%): Unseen Indonesian Test 99,50% (1.800 klip), FSC English Test 98,83% (1.800 klip), Combined 99,14% (3.600 klip). Pada FSC benchmark: 0-epoch Split B1 0,83%, Split A 99,60%, Split B1 Unseen-Utterance 95,87%.
+     * Phase 14 Acoustic Anchor Retraining (10 Epochs, RTX 4060 FP16, 2.790 train inkl. 5x 124 klip Haikal): Train Loss 4,2130, Val Loss 0,7546, kalibrasi anchor 100,00% (tegaskan ini kalibrasi anchor, bukan klaim unseen).
+     * Kuantisasi Dynamic INT8: 360,34 MB -> 90,87 MB (kompresi 3,97x), deviasi numerik maks 0,000001 (PASSED), threshold reject 0,65 (geometric mean, temp 1,2).
+     * Real-World Field Test (50 kueri live): 46/50 Exact Match (92,00%), Acceptance Rate 100,00%, Mean Latency 3.070,71 ms, RTF 1,2283, lengkap dengan rincian domain & analisis 4 error nyata (ID 3, 9, 10, 18).
    - Jangan memotong, merangkum, atau membuang detail penting. Hasilkan dokumen laporan akademik yang lengkap, tuntas, dan berbobot dari halaman judul hingga lampiran.
 
 Silakan mulai susun Laporan Tugas Besar ini secara lengkap, terstruktur, dan elegan!

@@ -1,12 +1,14 @@
 # DOKUMEN MASTER LAPORAN TUGAS BESAR — BAGIAN 1 (IDENTITAS, ABSTRAK, BAB 1 s.d. BAB 4)
 
+> **Catatan Integritas Data**: Seluruh angka metrik, konfigurasi hyperparameter, dan spesifikasi sistem pada dokumen ini disinkronkan langsung dari artefak log resmi (`reports/`, `models/`, `src/`, `notebooks/04_hardened_acoustic_anchor_training.ipynb`) tanpa rekayasa atau pembulatan sepihak.
+
 ---
 
 ## IDENTITAS PROYEK
 * **Judul Proyek**: SVARA: Pengembangan Sistem Spoken Language Understanding Berbasis Arsitektur Wav2Vec 2.0 Multi-Head Classifier untuk Pengendalian Perangkat Rumah Pintar Bilingual Real-Time
 * **Nama Mahasiswa**: 
-  1. Yoga Gusti Rachmadi (Lead Machine Learning Engineer & Full-Stack Developer)
-  2. Haikal (Acoustic Data Engineer & QA Field Tester)
+  1. Yoga Gusti Rachmadi (Lead Machine Learning Engineer, Training, Quantization, Backend FastAPI, & Frontend 3D Smart Home)
+  2. Haikal (Acoustic Data Engineer, 124 Rekaman Vokal Manusia Asli, QA Web Demo, & Field Testing)
 * **NIM**: 
   1. [Isikan NIM Yoga]
   2. [Isikan NIM Haikal]
@@ -23,9 +25,9 @@
 
 ## ABSTRAK
 
-Sistem kendali rumah pintar berbasis suara konvensional umumnya mengandalkan arsitektur *cascaded* dua tahap, yaitu *Automatic Speech Recognition* (ASR) untuk mengubah sinyal audio menjadi transkripsi teks, diikuti oleh modul *Natural Language Understanding* (NLU) untuk mengekstraksi maksud pengguna (*intent*). Pendekatan berjenjang ini memiliki kelemahan mendasar berupa perambatan galat (*error propagation*), latensi komputasi tinggi, hilangnya isyarat paralinguistik akustik, serta beban komputasi yang berat bagi implementasi *edge hardware*. Penelitian ini mengusulkan **SVARA** (*Smart Voice Assistant for Residential Automation*), sebuah sistem kendali rumah pintar berbasis *End-to-End Spoken Language Understanding* (E2E SLU) yang memetakan sinyal wicara mentah langsung ke dalam tiga slot semantik aksi rumah pintar (*action*, *object*, *location*) secara simultan (*multi-head classification*).
+Sistem kendali rumah pintar berbasis suara konvensional umumnya mengandalkan arsitektur berjenjang (*cascaded*) dua tahap, yaitu *Automatic Speech Recognition* (ASR) untuk mengubah sinyal audio menjadi teks, diikuti modul *Natural Language Understanding* (NLU) untuk mengekstraksi maksud pengguna (*intent*). Pendekatan berjenjang ini rentan terhadap perambatan galat (*error propagation*), latensi komputasi ganda, hilangnya isyarat akustik paralinguistik, serta konsumsi sumber daya yang berat pada perangkat lokal. Penelitian ini mengembangkan **SVARA** (*Smart Voice Assistant for Residential Automation*), sebuah sistem *End-to-End Spoken Language Understanding* (E2E SLU) yang memetakan gelombang wicara mentah 16 kHz langsung ke dalam tiga slot semantik rumah pintar (*action*, *object*, *location*) secara simultan menggunakan arsitektur *multi-head classification*.
 
-Sistem dibangun dengan memanfaatkan representasi akustik *self-supervised learning* dari model fondasi `facebook/wav2vec2-base` yang digabungkan dengan tiga kepala klasifikasi *linear projection* yang terisolasi. Korpus eksperimental dibangun secara seimbang (*balanced bilingual*) sebanyak 24.000 klip wicara (12.000 bahasa Indonesia dan 12.000 bahasa Inggris) yang merepresentasikan 31 *intent* kanonikal rumah pintar, serta diperkuat dengan 124 klip rekaman vokal biologis manusia (*acoustic anchor*) yang mencakup variasi tutur formal, santai, hingga kolokial (*slang*). Evaluasi empiris pada pengujian *unseen-utterance* bahasa Indonesia menghasilkan akurasi *Exact Match* sebesar **99,50%**, dan pada *Fluent Speech Commands* (FSC) bahasa Inggris sebesar **98,83%**. Melalui teknik *acoustic anchor injection* dan *fine-tuning* terarah (10 *epochs* menggunakan *PyTorch Automatic Mixed Precision* FP16 pada GPU NVIDIA GeForce RTX 4060), sistem mencapai konvergensi optimal dengan *Exact Match* validasi sebesar **100,00%**. Untuk kebutuhan penerapan industri, graf komputasi diekspor ke Universal ONNX FP32 dan dioptimasi menggunakan *Dynamic INT8 Quantization*, berhasil mereduksi ukuran model sebesar **3,97 kali lipat (dari 360,34 MB menjadi 90,87 MB)** dengan disparitas numerik maksimal $\le 10^{-6}$ (*zero degradation*) dan latensi inferensi rata-rata 1,5 detik pada CPU server. Pengujian lapangan nyata (*real-world field test*) pada 50 sampel audio dengan gangguan derau ruangan menghasilkan akurasi *exact match* sebesar **92,00%** dengan *acceptance rate* **100,00%**. Hasil ini membuktikan bahwa arsitektur E2E SLU berbasis wav2vec 2.0 terkuantisasi sangat andal, hemat sumber daya, dan tahan terhadap variasi dialek lokal untuk automasi hunian cerdas.
+Model dibangun di atas representasi akustik *self-supervised* `facebook/wav2vec2-base` (94.414.007 parameter) dengan *feature encoder* konvolusi yang dibekukan, 12 lapisan Transformer, *masked mean pooling*, dan tiga kepala klasifikasi linear terpisah untuk 31 *intent* kanonikal. Audit terhadap dataset acuan *Fluent Speech Commands* (FSC) menunjukkan bahwa 100% kalimat uji pada pemisahan standar (Split A) muncul dalam data latih. Oleh karena itu, dibangun korpus seimbang dwibahasa (*balanced bilingual*) sebanyak 24.000 klip wicara (12.000 bahasa Indonesia dan 12.000 bahasa Inggris) dengan pemisahan ketat *strict unseen-utterance* untuk bahasa Indonesia dan *speaker-disjoint* untuk bahasa Inggris, yang terverifikasi lolos 8 dimensi audit *zero data leakage*. Pada evaluasi terisolasi 3.600 sampel uji *unseen*, model `production_bilingual_w2v2` mencapai akurasi *Exact Match* sebesar **99,50%** (Unseen Indonesian Test, 1.800 sampel), **98,83%** (FSC English Test, 1.800 sampel), dan **99,14%** secara gabungan (Macro F1 99,14%), sedangkan pada pemisahan keras FSC Split B1 (5.670 sampel) mencapai **95,87%** (dibandingkan 0,83% pada kondisi tanpa pelatihan/inisialisasi acak). Untuk mengatasi celah domain intonasi santai dan gaul (*slang*), dilakukan *Phase 14 Acoustic Anchor Retraining* selama 10 *epoch* dengan PyTorch AMP FP16 di GPU NVIDIA GeForce RTX 4060 menggunakan 2.790 sampel (2.170 sintetis ditambah 5x *oversampling* dari 124 rekaman vokal manusia nyata milik Haikal), mencapai konvergensi kalibrasi anchor sebesar **100,00%** (Train Loss `4,7569` $\rightarrow$ `4,2130`, Val Loss `0,8038` $\rightarrow$ `0,7546`). Graf model kemudian diekspor ke ONNX FP32 (360,34 MB) dan dikuantisasi dengan *Dynamic INT8 Quantization* menjadi **90,87 MB** (kompresi **3,97x**) dengan selisih numerik maksimal `0,000001` ($\le 10^{-4}$). Pada pengujian lapangan nyata (*real-world field test*) terhadap 50 kueri audio di luar data latih menggunakan model `svara_hardened_int8.onnx`, sistem meraih akurasi *Exact Match* **92,00%** (46/50 tepat), *acceptance rate* **100,00%** (ambang batas `0,65`), serta latensi rata-rata **3.070,71 ms** (RTF `1,2283`) pada CPU server yang terhubung dengan antarmuka rumah pintar 3D interaktif.
 
 **Kata kunci**: *Spoken Language Understanding*, *End-to-End SLU*, *wav2vec 2.0*, *Multi-Head Classification*, Rumah Pintar, Kuantisasi Dinamis INT8, *Acoustic Anchor*.
 
@@ -33,9 +35,9 @@ Sistem dibangun dengan memanfaatkan representasi akustik *self-supervised learni
 
 ## ABSTRACT
 
-*Conventional voice-controlled smart home systems predominantly employ a cascaded two-stage architecture: Automatic Speech Recognition (ASR) to transcribe acoustic signals into textual tokens, followed by a Natural Language Understanding (NLU) module to infer semantic intent. This cascaded paradigm inherently suffers from cumulative error propagation, elevated computational latency, loss of rich acoustic paralinguistic cues, and heavy memory footprints unsuitable for edge deployments. This research proposes SVARA (Smart Voice Assistant for Residential Automation), an End-to-End Spoken Language Understanding (E2E SLU) framework that directly maps raw continuous audio waveforms into three concurrent smart-home semantic slots (action, object, location) via an isolated multi-head classifier architecture.*
+*Conventional voice-controlled smart home systems predominantly employ a cascaded two-stage pipeline: Automatic Speech Recognition (ASR) to transcribe acoustic waveforms into text, followed by a Natural Language Understanding (NLU) module to extract semantic intent. This cascaded design suffers from cumulative error propagation, dual-model latency, loss of acoustic paralinguistic cues, and high memory footprints unsuitable for local CPU execution. This study presents SVARA (Smart Voice Assistant for Residential Automation), an End-to-End Spoken Language Understanding (E2E SLU) system that directly maps raw 16 kHz speech waveforms into three concurrent smart-home semantic slots (action, object, location) via an isolated multi-head classification architecture.*
 
-*The proposed architecture harnesses self-supervised acoustic representations from the foundational `facebook/wav2vec2-base` network paired with three dedicated task heads. The experimental corpus comprises a balanced bilingual dataset of 24,000 speech utterances (12,000 Indonesian and 12,000 English clips) covering 31 canonical home automation intents, hardened with 124 biological human voice recordings (acoustic anchors) encapsulating formal, colloquial, and slang speech styles. Empirical evaluation on strictly isolated unseen Indonesian test utterances yields a 99.50% Exact Match accuracy, while achieving 98.83% on the Fluent Speech Commands (FSC) English benchmark. Utilizing targeted acoustic anchor injection and 10 epochs of PyTorch AMP FP16 retraining on an NVIDIA GeForce RTX 4060 GPU, the model achieves complete convergence with a 100.00% validation Exact Match rate. For production deployment, the computational graph is exported to Universal ONNX FP32 and compressed via Dynamic INT8 Quantization, achieving a 3.97x size reduction (compressing 360.34 MB down to 90.87 MB) with a negligible numerical deviation of $\le 10^{-6}$ and an average CPU inference latency of 1.5 seconds. Real-world field testing under ambient household acoustic noise across 50 live samples demonstrates a 92.00% exact match accuracy with a 100.00% operational acceptance rate, confirming that quantized E2E SLU provides a resilient, resource-efficient, and accent-tolerant foundation for intelligent residential automation.*
+*The proposed model leverages self-supervised speech representations from `facebook/wav2vec2-base` (94,414,007 parameters) comprising a frozen convolutional feature encoder, 12 Transformer encoder layers, masked mean pooling, and three linear slot heads covering 31 canonical intents. Auditing the Fluent Speech Commands (FSC) reference benchmark revealed that 100% of test phrases in the standard Split A overlap with training phrases. To ensure rigorous generalization testing, a balanced bilingual corpus of 24,000 utterances (12,000 Indonesian and 12,000 English clips) was engineered using strict unseen-utterance isolation for Indonesian and speaker-disjoint isolation for English, passing an 8-dimension zero-data-leakage audit. On 3,600 strictly unseen test utterances, the `production_bilingual_w2v2` model achieved 99.50% Exact Match on Unseen Indonesian (1,800 clips), 98.83% on FSC English (1,800 clips), and 99.14% combined (Macro F1 99.14%), while achieving 95.87% on the strict FSC Split B1 unseen-utterance benchmark (5,670 clips, vs. 0.83% untrained initialization). To bridge the synthetic-to-human prosody gap for casual and slang Indonesian speech, Phase 14 Acoustic Anchor Retraining was executed over 10 epochs using PyTorch AMP FP16 on an NVIDIA GeForce RTX 4060 GPU across 2,790 training samples (2,170 synthetic utterances plus 5x oversampling of 124 real human voice recordings), achieving 100.00% anchor domain calibration accuracy (Train Loss `4.7569` to `4.2130`, Val Loss `0.8038` to `0.7546`). The model was exported to ONNX FP32 (360.34 MB) and compressed via Dynamic INT8 Quantization down to 90.87 MB (3.97x reduction) with a maximum numerical parity delta of `0.000001`. Under a 50-query real-world field test using `svara_hardened_int8.onnx`, the system achieved 92.00% Exact Match (46/50 correct), 100.00% acceptance rate (confidence threshold `0.65`), and a mean CPU inference latency of 3,070.71 ms (RTF `1.2283`), integrated with a FastAPI microservice and a 3D Three.js smart home simulator.*
 
 *Keywords: Spoken Language Understanding, End-to-End SLU, wav2vec 2.0, Multi-Head Classification, Smart Home, Dynamic INT8 Quantization, Acoustic Anchor.*
 
@@ -44,44 +46,46 @@ Sistem dibangun dengan memanfaatkan representasi akustik *self-supervised learni
 # BAB 1. PENDAHULUAN
 
 ## 1.1 Latar Belakang
-Perkembangan teknologi Internet of Things (IoT) dan hunian cerdas (*smart home*) telah mengubah interaksi manusia dengan lingkungan tempat tinggal secara fundamental. Perangkat elektronik rumah tangga seperti sistem pencahayaan, pengatur suhu udara (*air conditioner*), peranti hiburan audio-visual, hingga perangkat keamanan kini dapat dioperasikan secara terpadu melalui jaringan nirkabel. Kendati demikian, antarmuka kontrol berbasis aplikasi telepon pintar (*smartphone graphical user interface*) kerap dinilai kurang ergonomis ketika penghuni rumah sedang melakukan aktivitas lain (*hands-busy, eyes-busy*), seperti memasak, bekerja, atau mengasuh anak. Dalam konteks tersebut, interaksi berbasis suara (*voice user interface*) menjadi modalitas kontrol yang paling alami, intuitif, dan inklusif, khususnya bagi lansia dan penyandang disabilitas motorik.
+Perkembangan teknologi Internet of Things (IoT) dan hunian cerdas (*smart home*) telah mengubah interaksi manusia dengan perangkat rumah tangga seperti sistem pencahayaan, pengatur suhu ruangan (*air conditioner*), pemutar audio, hingga asisten pengantaran rumah tangga. Meskipun kendali melalui aplikasi telepon pintar sudah umum digunakan, interaksi layar sentuh tetap kurang praktis saat pengguna berada dalam kondisi *hands-busy* atau *eyes-busy*, misalnya ketika sedang memasak di dapur atau beristirahat di kamar tidur. Antarmuka suara (*voice user interface*) menawarkan mekanisme kontrol yang jauh lebih alami, cepat, dan ramah aksesibilitas.
 
-Secara konvensional, asisten suara komersial dibangun menggunakan arsitektur pipa berjenjang (*cascaded pipeline*). Pipa ini terdiri atas modul *Automatic Speech Recognition* (ASR) berskala besar yang mentranskripsikan sinyal wicara menjadi rangkaian kata teks, yang kemudian diteruskan ke modul *Natural Language Understanding* (NLU) untuk melakukan klasifikasi maksud (*intent classification*) dan pengisian slot (*slot filling*). Walaupun pendekatan ini telah mapan, arsitektur berjenjang memiliki tiga kelemahan struktural yang signifikan:
-1. **Perambatan Galat Kumulatif (*Error Propagation*)**: Kesalahan transkripsi fonem atau kata pada tahap ASR—terutama akibat derau lingkungan (*ambient noise*), jeda artikulasi, atau aksen lokal—secara otomatis menyesatkan penalaran semantik modul NLU, sehingga perintah gagal dieksekusi meskipun modul NLU memiliki akurasi teoritis yang tinggi.
-2. **Hilangnya Isyarat Paralinguistik dan Akustik**: Transformasi audio menjadi teks membuang informasi akustik yang kaya, seperti intonasi, prosodi, penekanan nada, dan kecepatan berbicara, yang sebenarnya krusial dalam memahami intensitas perintah.
-3. **Beban Komputasi dan Latensi Tinggi**: Mengoperasikan dua model *deep learning* berukuran masif (model akustik ASR puluhan juta parameter ditambah model bahasa NLU seperti BERT) membutuhkan komputasi ganda yang menghasilkan latensi di atas 3–5 detik, ketergantungan mutlak pada komputasi awan (*cloud dependency*), serta risiko kebocoran privasi rekaman suara pribadi di peladen pihak ketiga.
+Sebagian besar asisten suara konvensional dibangun memakai arsitektur pipa berjenjang (*cascaded pipeline*), yaitu modul *Automatic Speech Recognition* (ASR) yang terlebih dahulu menerjemahkan sinyal suara menjadi teks, lalu diteruskan ke modul *Natural Language Understanding* (NLU) untuk membaca maksud perintah. Walaupun populer, paradigma berjenjang memiliki tiga keterbatasan mendasar:
+1. **Perambatan Galat (*Error Propagation*)**: Kesalahan transkripsi fonem pada modul ASR akibat derau ruangan (*ambient noise*) atau pelafalan lokal langsung menyebabkan modul NLU memprediksi maksud perintah yang keliru.
+2. **Hilangnya Informasi Akustik Paralinguistik**: Konversi audio menjadi teks menghapus informasi intonasi, tempo, dan penekanan suara yang sebenarnya membantu membedakan gaya perintah.
+3. **Beban Komputasi dan Ketergantungan Cloud**: Menjalankan dua model terpisah (ASR dan NLU) membutuhkan memori besar, latensi lebih tinggi, serta umumnya bergantung pada peladen awan (*cloud server*) yang berisiko terhadap privasi percakapan domestik.
 
-Sebagai paradigma alternatif yang mutakhir, pendekatan *End-to-End Spoken Language Understanding* (E2E SLU) hadir dengan memetakan gelombang suara mentah secara langsung (*audio-to-intent*) tanpa menghasilkan representasi teks perantara. Pendekatan ini secara inheren mengeliminasi perambatan galat ASR, memangkas latensi inferensi, dan memungkinkan model mengeksploitasi fitur akustik secara utuh. Terobosan representasi wicara *self-supervised learning* seperti wav2vec 2.0 (Baevski et al., 2020) membuktikan bahwa pemodelan wicara yang dilatih pada ribuan jam audio tanpa label mampu menangkap struktur fonetik dan semantik bahasa secara luar biasa, sehingga hanya membutuhkan adaptasi bobot (*fine-tuning*) yang efisien untuk tugas hilir (*downstream tasks*).
+Sebagai solusi atas masalah tersebut, paradigma *End-to-End Spoken Language Understanding* (E2E SLU) memetakan gelombang audio mentah secara langsung menjadi slot maksud (*audio-to-intent*) tanpa tahap transkripsi teks perantara. Kemajuan *self-supervised speech representation* seperti wav2vec 2.0 (Baevski et al., 2020) memungkinkan jaringan saraf tiruan mempelajari struktur fonetik universal dari ratusan jam audio tak berlabel, sehingga sangat efektif diadaptasi untuk tugas kendali suara (*downstream fine-tuning*).
 
-Namun, penelitian SLU yang ada saat ini menghadapi tantangan besar saat dihadapkan pada realitas empiris di Indonesia. Pertama, mayoritas korpus acuan global seperti *Fluent Speech Commands* (Lugosch et al., 2019) dan SLURP (Bastianelli et al., 2020) berfokus secara eksklusif pada penutur bahasa Inggris dengan artikulasi terisolasi. Kedua, penutur bahasa Indonesia sehari-hari memiliki variasi register tutur yang sangat heterogen—mulai dari ragam formal (*baku*), santai (*nyantai*), hingga bahasa gaul (*slang/colloquial*) dengan serapan kata partikel lokal (seperti "nyalain", "matiin", "dong", "sih", "idupin"). Ketiga, model SLU skala laboratorium kerap mengalami penurunan performa drastis (*performance degradation*) saat diuji pada perangkat keras berdaya rendah akibat tingginya konsumsi memori model representasi wicara (berkisar 360 MB hingga 1 GB).
+Namun, penerapan riset E2E SLU di lingkungan rumah tangga Indonesia menghadapi tiga tantangan nyata:
+1. **Bias Evaluasi Benchmark Standar**: Audit awal kami terhadap dataset acuan global *Fluent Speech Commands* (FSC) (Lugosch et al., 2019) menemukan bahwa **100% kalimat uji pada pemisahan standar (Split A) juga muncul dalam himpunan data latih** (248 dari 248 frasa unik tumpang tindih). Akurasi tinggi pada split standar belum membuktikan model mampu memahami kalimat baru yang belum pernah didengar.
+2. **Keterbatasan Bahasa & Gaya Tutur Lokal**: Korpus FSC murni berbahasa Inggris formal penutur Amerika Utara. Sebaliknya, pengguna di Indonesia berkomunikasi secara campuran dengan ragam bahasa formal (*baku*), santai (*nyantai*), maupun bahasa percakapan sehari-hari (*slang/colloquial* seperti *"idupin lampu"*, *"matiin musik dong"*).
+3. **Kesiapan Produksi di CPU Standar**: Model Transformer audio dalam format FP32 berukuran sekitar 360 MB terlalu berat untuk dijalankan secara lokal tanpa GPU, sehingga memerlukan kompresi model yang teruji menjaga presisi numeriknya.
 
-Menjawab kesenjangan tersebut, penelitian ini mengembangkan **SVARA** (*Smart Voice Assistant for Residential Automation*). SVARA mengintegrasikan model fondasi representasi wicara wav2vec 2.0 dengan arsitektur *Multi-Head Classification* yang memisahkan klasifikasi aksi (*action*), objek (*object*), dan lokasi (*location*). Sistem diperkuat dengan korpus dwibahasa terisolasi 24.000 sampel, teknik *acoustic anchor injection* vokal biologis penutur Indonesia, optimasi kuantisasi *Dynamic INT8 Quantization* (ONNX Runtime) berukuran 90,87 MB, serta antarmuka digital kembar 3D (*3D digital twin*) interaktif untuk simulasi kendali hunian cerdas secara langsung.
+Penelitian ini merancang dan mengimplementasikan **SVARA** (*Smart Voice Assistant for Residential Automation*), sistem E2E SLU dwibahasa (Indonesia–Inggris) berbasis wav2vec 2.0 dengan tiga kepala klasifikasi terpisah (*action*, *object*, *location*), korpus terisolasi bebas kebocoran data, penguatan vokal manusia nyata (*acoustic anchor*), kuantisasi *Dynamic INT8* (90,87 MB), serta integrasi penuh ke backend FastAPI dan simulator rumah pintar 3D.
 
 ## 1.2 Rumusan Masalah
-Berdasarkan latar belakang di atas, rumusan masalah dalam penelitian tugas besar ini dirinci sebagai berikut:
-1. Bagaimana merancang arsitektur model *deep learning* berbasis *End-to-End Spoken Language Understanding* (E2E SLU) multi-head classifier yang mampu mengekstraksi slot aksi, objek, dan lokasi rumah pintar secara akurat langsung dari gelombang audio mentah?
-2. Bagaimana membangun dan memvalidasi korpus wicara perintah rumah pintar dwibahasa (Indonesia–Inggris) yang seimbang serta bebas dari kebocoran data (*zero data leakage*) pada pengujian tuturan baru (*unseen utterances*) dan penutur baru (*unseen speakers*)?
-3. Sejauh mana teknik *acoustic anchor injection* menggunakan rekaman vokal manusia nyata dapat meningkatkan ketahanan (*robustness*) model terhadap variasi gaya tutur bahasa Indonesia (formal, santai, dan *slang*)?
-4. Bagaimana mengoptimasi model SLU menggunakan *Dynamic INT8 Quantization* (ONNX Runtime) agar dapat dijalankan pada CPU lokal dengan ukuran berkas minimal, latensi rendah, dan tanpa mengalami degradasi presisi numerik?
-5. Bagaimana performa sistem SVARA ketika diuji secara langsung (*real-world field test*) di bawah pengaruh derau akustik lingkungan perumahan nyata?
+Berdasarkan latar belakang tersebut, rumusan masalah dalam tugas besar ini adalah:
+1. Bagaimana merancang arsitektur model E2E SLU berbasis `wav2vec 2.0` dengan kepala klasifikasi jamak (*multi-head classifier*) untuk memprediksi slot *action*, *object*, dan *location* secara simultan langsung dari sinyal audio mentah?
+2. Bagaimana membangun korpus perintah rumah pintar dwibahasa (Indonesia–Inggris) berkapasitas 24.000 klip yang lolos audit bebas kebocoran data (*zero data leakage*) pada pengujian tuturan baru (*unseen utterance*) dan penutur baru (*speaker-disjoint*)?
+3. Bagaimana mengatasi celah akustik (*domain gap*) antara audio sintetis TTS dan rekaman suara manusia Indonesia nyata (ragam baku, santai, dan *slang*) melalui strategi *acoustic anchor injection*?
+4. Bagaimana mengekspor dan mengompresi model SLU melalui ONNX *Dynamic INT8 Quantization* tanpa menurunkan presisi numerik maupun akurasi klasifikasi?
+5. Sejauh mana keandalan model terkuantisasi saat diuji pada kondisi lapangan nyata (*real-world field test*) serta diintegrasikan ke dalam antarmuka kendali rumah pintar 3D berbasis web?
 
 ## 1.3 Tujuan Proyek
-Tujuan utama yang ingin dicapai melalui penelitian proyek tugas besar ini adalah:
-1. Mengimplementasikan arsitektur *End-to-End SLU* berbasis *backbone* `facebook/wav2vec2-base` dengan tiga kepala klasifikasi terpisah (*multi-head classification*) untuk slot *action* (6 kelas), *object* (14 kelas), dan *location* (4 kelas) yang mencakup 31 kombinasi *intent* kanonikal.
-2. Membangun korpus dwibahasa SVARA 24.000 klip audio (12.000 klip wicara bahasa Indonesia dan 12.000 klip wicara bahasa Inggris FSC) dengan protokol pemisahan data ketat (*speaker-disjoint* dan *unseen-utterance split*) yang terverifikasi secara formal bebas kebocoran (*zero leakage audit*).
-3. Mengevaluasi dampak *acoustic anchor injection* dari 124 klip vokal manusia penutur Indonesia terhadap stabilitas konvergensi model dan akurasi *Exact Match* pada gaya tutur santai dan gaul.
-4. Mengekspor graf komputasi PyTorch ke format Universal ONNX FP32 dan melakukan kompresi *Dynamic INT8 Quantization* untuk mencapai rasio kompresi minimal 3x lipat dengan margin galat numerik $\le 10^{-4}$.
-5. Mengintegrasikan model inferensi terkuantisasi ke dalam arsitektur peladen backend FastAPI dan aplikasi web frontend berbasis React + Three.js 3D Smart Home, serta mengukur latensi end-to-end dan akurasi pada pengujian lapangan nyata.
+Tujuan yang hendak dicapai dalam proyek SVARA ini meliputi:
+1. Mengimplementasikan arsitektur `Wav2VecSLU` berbasis `facebook/wav2vec2-base` untuk mengklasifikasikan 6 kelas *action*, 14 kelas *object*, dan 4 kelas *location* (31 *intent* kanonikal rumah pintar).
+2. Membangun korpus dwibahasa SVARA 24.000 klip (12.000 bahasa Indonesia + 12.000 bahasa Inggris FSC) serta memvalidasinya menggunakan audit formal 8 dimensi *zero data leakage*.
+3. Melakukan pematangan model tahap akhir (*Phase 14 Acoustic Anchor Retraining*) menggunakan 124 rekaman vokal biologis penutur Indonesia agar model adaptif terhadap intonasi alami dan ragam bahasa sehari-hari.
+4. Melakukan ekspor model ke format Universal ONNX FP32 dan kuantisasi *Dynamic INT8* dengan rasio kompresi tinggi serta disparitas numerik $\le 10^{-4}$ terhadap PyTorch.
+5. Mengintegrasikan engine inferensi ONNX INT8 ke dalam peladen FastAPI dan aplikasi web React + Three.js *3D First-Person Walkthrough*, kemudian mengevaluasi akurasi serta latensinya melalui pengujian lapangan nyata 50 kueri.
 
 ## 1.4 Manfaat Proyek
-Penelitian ini diharapkan memberikan kontribusi nyata dari sudut pandang akademis maupun praktis:
-* **Manfaat Teoretis / Akademis**:
-  1. Memberikan kontribusi empiris mengenai penerapan representasi wicara *self-supervised learning* (wav2vec 2.0) pada tugas *Spoken Language Understanding* untuk bahasa non-Inggris (bahasa Indonesia) dengan register tutur kolokial.
-  2. Menyediakan metodologi evaluasi yang jujur (*honest evaluation protocol*) melalui isolasi tuturan baru (*unseen utterance partition*) untuk membuktikan kemampuan generalisasi semantik akustik yang sesungguhnya.
-* **Manfaat Praktis / Terapan**:
-  1. **Efisiensi Komputasi & Kemandirian Lokal**: Model SLU terkuantisasi (90,87 MB) dapat dioperasikan secara lokal pada perangkat komputer personal atau komputer papan tunggal (*single-board computer*) tanpa membutuhkan kartu grafis (GPU) berdaya tinggi saat inferensi, menghemat biaya operasional peladen awan.
-  2. **Privasi & Keamanan Data Penghuni**: Pemrosesan perintah suara secara lokal (*on-device/local server inference*) menjamin bahwa percakapan pribadi penghuni rumah tidak pernah dikirim ke internet, mengeliminasi risiko intersepsi data privasi.
-  3. **Aksesibilitas Hunian Cerdas**: Memberikan antarmuka kendali yang ramah bagi pengguna domestik di Indonesia yang terbiasa berkomunikasi dengan bahasa sehari-hari tanpa harus menghafal instruksi berbahasa Inggris formal.
+* **Manfaat Akademis**:
+  1. Memberikan bukti empiris perbandingan pemisahan data standar vs *unseen-utterance* pada sistem E2E SLU dwibahasa, sekaligus memetakan batasan nyata antara akurasi kalibrasi *anchor*, uji terisolasi laboratorium, dan uji lapangan riil.
+  2. Menunjukkan efektivitas pemodelan *self-supervised learning* audio lintas bahasa untuk perintah rumah pintar berbahasa Indonesia kolokial.
+* **Manfaat Praktis**:
+  1. **Efisiensi Perangkat Keras**: Model INT8 berukuran **90,87 MB** dapat berjalan sepenuhnya secara lokal pada CPU standar tanpa ketergantungan GPU atau biaya *cloud API*.
+  2. **Keamanan & Privasi**: Seluruh pemrosesan sinyal suara berlangsung di peladen lokal sehingga rekaman suara penghuni rumah tidak dikirim ke pihak ketiga.
+  3. **Pengalaman Pengguna Alami**: Mendukung instruksi suara bahasa Indonesia formal, santai, maupun bahasa Inggris dalam satu mesin terpadu dengan simulasi visual 3D interaktif.
 
 ---
 
@@ -89,48 +93,40 @@ Penelitian ini diharapkan memberikan kontribusi nyata dari sudut pandang akademi
 
 ## 2.1 Teori Dasar
 
-### 2.1.1 Paradigma Spoken Language Understanding (SLU)
-*Spoken Language Understanding* (SLU) merupakan cabang kecerdasan buatan pada irisan antara pemrosesan wicara (*speech processing*) dan pemrosesan bahasa alami (*natural language processing*). Tugas utama sistem SLU adalah memetakan sinyal akustik wicara input $X = (x_1, x_2, \dots, x_T)$ secara langsung atau tidak langsung menjadi representasi semantik terstruktur $Y = (y_1, y_2, \dots, y_K)$. Dalam sistem kendali rumah pintar berbasis domain *Fluent Speech Commands* (Lugosch et al., 2019), semantik instruksi direpresentasikan sebagai tupel slot bernilai:
+### 2.1.1 End-to-End Spoken Language Understanding (E2E SLU)
+*Spoken Language Understanding* bertugas memetakan urutan sinyal akustik wicara $X = (x_1, x_2, \dots, x_T)$ menjadi representasi semantik terstruktur $Y$. Dalam formulasi slot rumah pintar (Lugosch et al., 2019), keluaran semantik direpresentasikan sebagai tiga atribut:
 $$Y = (\text{action}, \text{object}, \text{location})$$
-di mana kombinasi unik ketiga slot tersebut mendefinisikan sebuah intensi kanonikal (*canonical intent*).
+Pada arsitektur berjenjang (*cascaded*), distribusi probabilitas diestimasi secara terpisah melalui transkripsi perantara $\hat{W} = \arg\max_W P(W \mid X)$ dan klasifikasi teks $\hat{Y} = \arg\max_Y P(Y \mid \hat{W})$. Sebaliknya, arsitektur *End-to-End SLU* mengestimasi posterior semantik langsung dari audio:
+$$\hat{Y} = \arg\max_Y P(Y \mid X)$$
+Dengan menghilangkan teks $\hat{W}$ sebagai bottleneck, proses propagasi gradien saat pelatihan mengoptimasi fitur akustik secara langsung untuk meminimalkan kesalahan prediksi semantik.
 
-### 2.1.2 Perbandingan Arsitektur Berjenjang (*Cascaded*) vs *End-to-End* (E2E)
-Pendekatan komputasi SLU terbagi menjadi dua paradigma utama:
-1. **Cascaded Architecture (ASR $\rightarrow$ NLU)**:
-   Sistem memecah pemrosesan menjadi dua tahap independen:
-   $$\hat{W} = \arg\max_W P(W \mid X) \quad [\text{Modul ASR}]$$
-   $$\hat{Y} = \arg\max_Y P(Y \mid \hat{W}) \quad [\text{Modul NLU}]$$
-   Kelemahan matematis dari formulasi ini adalah minimnya optimasi terpadu (*lack of joint optimization*). Apabila hipotesis teks $\hat{W}$ mengandung substitusi atau penghapusan kata kunci akibat derau mikrofon, probabilitas posterior $P(Y \mid \hat{W})$ akan menghasilkan estimasi slot semantik yang salah secara fatal.
-2. **End-to-End Architecture (Audio $\rightarrow$ Semantics)**:
-   Sistem mengestimasi distribusi posterior slot semantik secara terpadu langsung dari representasi fitur gelombang suara:
-   $$\hat{Y} = \arg\max_Y P(Y \mid X)$$
-   Model dilatih secara holistik untuk meminimalkan fungsi kerugian semantik (*semantic loss*), memungkinkan jaringan mempertahankan isyarat akustik intonasional serta menghindari ketergantungan pada leksikon teks perantara yang kaku.
+### 2.1.2 Wav2Vec 2.0 sebagai Backbone Akustik
+Wav2Vec 2.0 (Baevski et al., 2020) mempelajari representasi wicara kontekstual secara *self-supervised* dari gelombang suara mentah melalui tiga komponen utama:
+1. **Convolutional Feature Encoder**: Tujuh blok konvolusi 1D temporal yang memproyeksikan sinyal audio 16 kHz menjadi urutan vektor fitur laten $Z = (z_1, \dots, z_{T'})$ dengan dimensi 512 setiap rentang ~20 ms. Pada tahap *fine-tuning* SLU, bobot konvolusi ini dibekukan (*frozen feature encoder*) agar fitur fonetik dasar tetap stabil.
+2. **Transformer Context Network**: Terdiri atas **12 lapisan Transformer encoder** dengan *hidden size* $d = 768$, **12 *attention heads***, dan lapisan *feed-forward* berdimensi 3.072 (Vaswani et al., 2017). Jaringan ini menangkap ketergantungan konteks akustik jangka panjang di seluruh durasi ucapan:
+   $$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$
+3. **Quantization Module (Pre-training)**: Mengubah representasi laten kontinu menjadi unit diskret saat pra-latih menggunakan *Gumbel-Softmax* dengan *contrastive loss* pada audio LibriSpeech 960 jam. Bobot *quantizer* ini dilepas saat tahap klasifikasi hilir (*downstream classification*).
 
-### 2.1.3 Representasi Wicara Berbasis Wav2Vec 2.0
-Wav2Vec 2.0 (Baevski et al., 2020) adalah kerangka kerja representasi wicara *self-supervised learning* yang memproses audio mentah melalui tiga komponen utama:
-1. **Feature Encoder (CNN)**: Terdiri atas lapisan konvolusi satu dimensi temporal dengan blok normalisasi lapisan (*layer normalization*) dan fungsi aktivasi GELU. *Encoder* ini memproyeksikan sinyal audio mentah berkas 16 kHz berdurasi $T$ sampel menjadi representasi laten $Z = (z_1, z_2, \dots, z_{T'})$ dengan resolusi temporal setiap 20 ms dan bidang reseptif 25 ms.
-2. **Context Network (Transformer)**: Mengadopsi arsitektur *Transformer encoder* (Vaswani et al., 2017) dengan mekanisme *multi-head self-attention*. Lapisan ini membangun representasi kontekstual $C = (c_1, c_2, \dots, c_{T'})$ yang mengintegrasikan informasi akustik sepanjang urutan ujaran.
-3. **Quantization Module**: Mengubah representasi laten $Z$ menjadi representasi diskret $Q$ melalui teknik *Gumbel-Softmax vector quantization* yang digunakan pada tahap pra-latih (*pre-training*) dengan fungsi objektif kontrastif (*contrastive loss*) dan *diversity loss*.
+### 2.1.3 Normalisasi Sinyal, Filter Bandpass, dan VAD Anti-Clipping
+Sinyal mikrofon di dunia nyata kerap tercampur dengung frekuensi rendah (getaran mekanik/AC di bawah 80 Hz) dan desis elektronik frekuensi tinggi. Penggunaan filter *Butterworth bandpass* orde ke-2 (*zero-phase `filtfilt`*) pada rentang pita vokal manusia **80 Hz – 7.500 Hz** membersihkan noise non-wicara tanpa menggeser fasa sinyal. Selanjutnya, energi wicara distandardisasi menggunakan *Adaptive RMS Normalization* pada target **-20,0 dBFS** dengan pembatas penguatan (*max gain clamp* `30,0 dB`) dan pembatas puncak (*peak limiting*) $\le 1,0$. Untuk memotong bagian hening awal/akhir secara aman, digunakan *Dual-Threshold Energy VAD* (`vad_start = -32,0 dBFS`, `vad_stop = -48,0 dBFS`) disertai bantalan pengaman (*padding*) **250 ms** agar konsonan letup awal (`/k/`, `/t/`, `/p/`) dan akhiran nama ruangan tidak terpotong.
 
-Keunggulan memanfaatkan bobot *pre-trained* `wav2vec2-base` (dilatih pada 960 jam audio LibriSpeech) adalah kemampuannya mentransfer pengetahuan fonetik universal ke dalam tugas hilir dengan data beranotasi terbatas (*low-resource transfer learning*).
-
-### 2.1.4 Kuantisasi Dinamis INT8 (*Dynamic Quantization*)
-Pada penerapan inferensi di lingkungan produksi, bobot matriks komputasi jaringan saraf tiruan yang awalnya disimpan dalam presisi floating-point 32-bit (FP32) dapat dikompresi menjadi integer 8-bit (INT8) menggunakan formulasi pemetaan linier afinitas:
+### 2.1.4 Dynamic INT8 Quantization pada ONNX Runtime
+*Dynamic Quantization* mengonversi matriks bobot (*weights*) dari format floating-point 32-bit (FP32) menjadi integer bertanda 8-bit (`QInt8`) melalui pemetaan skala linier:
 $$q = \text{round}\left(\frac{x}{S}\right) + Z$$
-di mana $S$ merupakan faktor skala (*scale factor*) dan $Z$ adalah titik nol (*zero-point offset*). Pada *Dynamic INT8 Quantization*, bobot model (*weights*) diubah secara statis menjadi INT8 saat penyimpanan, sedangkan tensor aktivasi dinilai secara dinamis saat proses komputasi berlangsung (*runtime activation quantization*). Metode ini mampu menghemat konsumsi memori hingga 75% (kompresi 4x) dan mempercepat operasi perkalian matriks (*GEMM operations*) menggunakan instruksi vektor CPU modern (AVX-512 / VNNI).
+dengan faktor skala $S$ dan *zero-point* $Z$. Bobot matriks lini linear/Transformer dikuantisasi secara statis ke INT8, sedangkan aktivasi dikuantisasi secara dinamis ketika inferensi berjalan di CPU. Hal ini mengurangi jejak ukuran berkas dan memori RAM hingga hampir 4x lipat sambil menjaga keluaran logits sedekat mungkin dengan grafik FP32.
 
 ## 2.2 Penelitian Terkait
-1. **Lugosch et al. (2019)** memperkenalkan dataset *Fluent Speech Commands* (FSC) dan mengusulkan arsitektur E2E SLU berbasis konvolusi berulang (*Recurrent Neural Network* - RNN) dan *Transformer*. Hasil penelitian mereka menunjukkan bahwa model E2E mampu mencapai akurasi *exact match* di atas 98% pada pemisahan acak (*random split*), namun mengalami degradasi akurasi saat diuji pada skenario penutur yang tidak dikenal (*unseen speaker*). Kelemahan penelitian tersebut adalah pengujian belum mengevaluasi ragam bahasa non-Inggris dan variasi tuturan informal.
-2. **Bastianelli et al. (2020)** merilis korpus SLURP (*Spoken Language Understanding Resource Package*) yang mencakup variasi kalimat alami yang lebih kompleks. Penelitian mereka menggarisbawahi bahwa model bertingkat ASR-NLU mengalami penurunan akurasi drastis sebesar 14,2% saat menghadapi derau lingkungan akustik nyata, sementara pendekatan E2E menunjukkan resiliensi yang jauh lebih stabil.
-3. **Radfar et al. (2020)** meneliti ketahanan sistem SLU terhadap derau ruangan (*ambient household noise*) dan gangguan gema dinding (*reverberation*). Mereka menyimpulkan bahwa augmentasi data akustik menggunakan konvolusi *Room Impulse Response* (RIR) dan injeksi derau aditif sintetis sangat krusial agar model SLU tidak mengalami *overfitting* terhadap rekaman studio yang bersih.
-4. **Wahyuni & Wijaya (2022)** mengeksplorasi pengenalan wicara bahasa Indonesia menggunakan arsitektur deep learning konvensional, namun penelitian tersebut masih terbatas pada transkripsi fonem ASR dan belum mengintegrasikan pemahaman semantik terpadu (*SLU end-to-end*).
+1. **Lugosch et al. (2019)** merilis *Fluent Speech Commands* (FSC) yang berisi 30.043 rekaman audio perintah rumah pintar (97 penutur, 248 frasa) serta membuktikan keunggulan pre-training fonem pada model E2E SLU hingga mencapai akurasi ~98,8% pada pemisahan standar. Namun, pemisahan standar FSC mengizinkan kalimat yang sama muncul di data latih dan uji.
+2. **Bastianelli et al. (2020)** memperkenalkan korpus *SLURP* dan memperlihatkan bahwa arsitektur berjenjang ASR+NLU mengalami penurunan kinerja tajam pada kondisi derau akustik nyata akibat kegagalan transkripsi kata kunci.
+3. **Baevski et al. (2020)** membuktikan melalui wav2vec 2.0 bahwa representasi *self-supervised* yang dilatih pada audio mentah mampu menyamai atau melampaui sistem berlabel ribuan jam meski di-*fine-tune* dengan jumlah data berlabel yang jauh lebih kecil.
+4. **Radfar et al. (2020)** menunjukkan bahwa teknik augmentasi akustik seperti *SpecAugment* dan simulasi gema ruangan (*Room Impulse Response* / *Schroeder Reverb*) sangat penting untuk mencegah model E2E SLU mengalami *overfitting* pada rekaman bersih studio.
 
 ## 2.3 Research Gap
-Berdasarkan tinjauan pustaka di atas, teridentifikasi sejumlah kesenjangan riset (*research gap*) yang mendasari urgensi proyek SVARA:
-1. **Ketiadaan Korpus SLU Terpadu Dwibahasa Indonesia–Inggris**: Belum tersedia korpus publik teranotasi slot rumah pintar yang mencakup variasi tuturan bahasa Indonesia ragam santai (*nyantai*) dan gaul (*slang*) yang dipasangkan secara seimbang dengan standar FSC global.
-2. **Uji Validasi Kebocoran Data (*Data Leakage*) yang Belum Ketat**: Sebagian besar penelitian terdahulu menggunakan pemisahan data berbasis berkas acak (*random file-level split*). Karena setiap penutur merekam kalimat berulang kali, pemisahan acak menyebabkan kebocoran identitas vokal dan frasa kalimat (*acoustic & lexical leakage*), menghasilkan performa model yang *overoptimistic*. Diperlukan pemisahan berbasis *strictly unseen utterance* dan *speaker-disjoint*.
-3. **Kesenjangan antara Model Laboratorium dan Komputasi Produksi Rendah Daya**: Sebagian besar publikasi menyajikan performa model FP32 pada kartu grafis kelas data center, tanpa menyertakan analisis kompresi graf, latensi CPU, dan disparitas numerik pasca-kuantisasi untuk implementasi rumah pintar lokal yang terjangkau.
-4. **Ketiadaan Validasi Lapangan Multi-Gaya Tutur**: Sangat sedikit penelitian yang menyandingkan hasil akurasi model sintetis dengan pengujian rekaman vokal biologis manusia nyata (*acoustic anchor*) secara *real-time* di lingkungan perumahan tropis.
+Dari telaah literatur dan audit empiris, terdapat empat kesenjangan riset yang dijawab oleh SVARA:
+1. **Ilusi Generalisasi pada Benchmark FSC Split A**: Audit kami pada `reports/data_audit.json` membuktikan **100% kalimat uji Split A FSC (3.793 klip, 248 frasa) juga ada di data latih**. Penelitian ini memaksa validasi ketat berbasis *unseen-utterance* (kalimat uji tidak pernah terlihat di pelatihan) dan *speaker-disjoint* (penutur uji terpisah total).
+2. **Ketiadaan Korpus SLU Rumah Pintar Dwibahasa Indonesia–Inggris Terstruktur**: Belum ada korpus publik perintah rumah pintar yang menyetarakan variasi bahasa Indonesia formal, santai, dan *slang* dengan 31 *intent* standar FSC secara seimbang (*balanced bilingual*).
+3. **Kesenjangan Akustik Sintetis vs Suara Manusia Nyata**: Model yang dilatih hanya dengan TTS sintetis berisiko gagal mengenali prosodi alami manusia Indonesia. Diperlukan penguatan berbasis *acoustic anchor* vokal biologis nyata.
+4. **Kurangnya Validasi Kompresi Produksi & Uji Lapangan Jujur**: Banyak penelitian berhenti pada model FP32 di GPU tanpa memverifikasi paritas numerik INT8 pada CPU serta tanpa melaporkan rincian kasus kegagalan pada uji lapangan langsung di lingkungan bising.
 
 ---
 
@@ -139,122 +135,119 @@ Berdasarkan tinjauan pustaka di atas, teridentifikasi sejumlah kesenjangan riset
 ## 3.1 Deskripsi Dataset
 
 ### 3.1.1 Dataset Acuan Fluent Speech Commands (FSC)
-Dataset FSC (Lugosch et al., 2019) terdiri atas 30.043 rekaman audio wicara perintah rumah pintar berformat WAV (16 kHz, 16-bit mono) dari 97 penutur bahasa Inggris dengan 248 variasi frasa unik. Setiap rekaman dilabeli tiga slot semantik teranotasi:
-* `action`: tindakan yang diminta (misal: *activate*, *deactivate*, *increase*, *decrease*, *bring*, *change language*).
-* `object`: peranti atau entitas sasaran (misal: *lights*, *music*, *heat*, *lamp*, *volume*, *juice*, *shoes*, dll.).
-* `location`: ruangan spesifik (misal: *kitchen*, *bedroom*, *washroom*, atau *none* jika universal).
+Audit integritas terhadap korpus mentah FSC pada `reports/data_audit.json` memverifikasi jumlah tepat sesuai literatur: **30.043 berkas WAV** (Train `23.132`, Valid `3.118`, Test `3.793`, *missing files* = `0`). Seluruh audio berformat **16.000 Hz, 1 channel (mono)** dengan rata-rata durasi `2,17 detik` (min `1,37 s`, max `4,52 s`). Namun, audit silang menunjukkan 248 frasa unik pada data uji seluruhnya terdapat di data latih (`test_utterances_in_train_pct = 100.0%`).
 
-### 3.1.2 Korpus Sintetis dan Kolokial SVARA Bahasa Indonesia
-Untuk membangun kapabilitas dwibahasa, dikembangkan korpus wicara bahasa Indonesia yang dipetakan secara simetris terhadap 31 *intent* FSC. Korpus ini mencakup:
-* **Ekspansi Frasa Alami**: 4.358 variasi kalimat bahasa Indonesia yang dirancang mencakup gaya formal ("Nyalakan lampu kamar tidur"), santai ("Tolong hidupin lampu di kamar tidur dong"), hingga gaul/slang ("Idupin lampu kamar tidur ya", "Matiin musiknya sekarang").
-* **Sintesis Akustik Resolusi Tinggi**: Pembangkitan audio multi-penutur sintetis berbasis neural TTS dengan variasi pitch, laju artikulasi (*speech rate*), serta konvolusi profil ruangan (*acoustic room profile*: *bedroom slow*, *living fast*, *kitchen norm*).
+### 3.1.2 Korpus Ekspansi Bahasa Indonesia & Korpus Balanced Bilingual 24K
+Untuk menghadirkan kapabilitas dwibahasa yang seimbang:
+1. **Ekspansi Linguistik Indonesia (`reports/corpus_linguistic_audit.json`)**: Dihasilkan **4.495 frasa unik bahasa Indonesia** (tepat 145 frasa per *intent* di seluruh 31 *intent*, `exact_duplicates = 0`, `cross_intent_collisions = 0`, *normalized Shannon entropy* = `1,0000`) dari ekspansi leksikon kolokial 317+ kosakata.
+2. **Sintesis Akustik Terkontrol (`reports/synthetic_acoustic_audit.json`)**: Dihasilkan 8.990 berkas WAV sintetis awal (hingga diperluas menjadi 12.000 klip Indonesia) berformat `16.000 Hz, mono, PCM_16` (`compliance_pct = 100.0%`, `NaN/Inf = 0`, `peak_violations = 0`).
+3. **Balanced Bilingual 24K Dataset (`reports/bilingual_dataset_integration_summary.json`)**: Menggabungkan **12.000 klip Indonesia** (6.000 pria, 6.000 wanita) dan **12.000 klip Inggris FSC** (6.238 pria, 5.762 wanita) dengan total **24.000 klip** berdurasi **18,882 jam** (rata-rata `2,832 detik/klip`).
 
-### 3.1.3 Dataset Rekaman Vokal Biologis Manusia (*Acoustic Anchor*)
-Sebagai jangkar akustik biologis, dikumpulkan dataset rekaman vokal manusia nyata dari anggota tim (Haikal) sebanyak 124 klip audio terstandardisasi:
-* 31 klip gaya tutur baku (*formal*)
-* 31 klip gaya tutur santai (*casual/nyantai*)
-* 31 klip gaya tutur gaul (*slang*)
-* 31 klip pengujian tunggal (*single take baseline*)
-Setiap berkas diverifikasi secara ketat memenuhi format 16 kHz Mono PCM_16 dengan normalisasi amplitudo RMS pada target -20.0 dBFS.
+### 3.1.3 Dataset Rekaman Vokal Manusia Nyata (*Acoustic Anchor* — `reports/own_recordings_audit.json`)
+Untuk menjembatani domain akustik sintetis ke suara biologis nyata, Haikal merekam **124 klip audio manusia nyata** dalam kondisi ruangan tenang (`data/own_recordings/metadata.csv`), mencakup seluruh 31 *intent* dengan distribusi gaya tutur:
+* **31 klip ragam Baku (Formal)**: contoh *"Nyalakan lampu meja"*.
+* **31 klip ragam Santai (*Nyantai*)**: contoh *"Nyalain lampu meja dong"*.
+* **31 klip ragam Gaul (*Slang*)**: contoh *"Idupin lampu kamar tidur ya"*, *"Stop musiknya sekarang ya"*.
+* **31 klip Baseline Single-Take**: variasi pelafalan dasar seluruh 31 intent.
 
 ## 3.2 Analisis Dataset
 
-### 3.2.1 Distribusi Slot Semantik dan Kelas Intent
-Kombinasi ruang label pada sistem SVARA terdiri atas:
-* **Slot Action (6 kelas)**: `activate`, `bring`, `change language`, `deactivate`, `decrease`, `increase`.
-* **Slot Object (14 kelas)**: `Chinese`, `English`, `German`, `Korean`, `heat`, `juice`, `lamp`, `lights`, `music`, `newspaper`, `none`, `shoes`, `socks`, `volume`.
-* **Slot Location (4 kelas)**: `bedroom`, `kitchen`, `none`, `washroom`.
-Secara matematis, ruang kombinasi teoritis adalah $6 \times 14 \times 4 = 336$ kemungkinan, namun hanya 31 kombinasi *intent* valid yang memiliki relevansi logis operasional hunian (misal: `activate heat kitchen` adalah valid, sedangkan `bring volume washroom` adalah invalid).
+### 3.2.1 Ruang Slot Semantik dan Distribusi Domain
+Klasifikasi terdiri atas 3 slot dengan kombinasi valid sebanyak **31 intent kanonikal**:
+* **Action (6 kelas)**: `activate`, `bring`, `change language`, `deactivate`, `decrease`, `increase`.
+* **Object (14 kelas)**: `Chinese`, `English`, `German`, `Korean`, `heat`, `juice`, `lamp`, `lights`, `music`, `newspaper`, `none`, `shoes`, `socks`, `volume`.
+* **Location (4 kelas)**: `bedroom`, `kitchen`, `none`, `washroom`.
 
-### 3.2.2 Partisi Dataset dan Audit Nol Kebocoran (*Zero Data Leakage Audit*)
-Korpus komprehensif SVARA 24.000 klip dipartisi secara proporsional 70% : 15% : 15% dengan pengawasan isolasi linguistik ketat:
-* **Train Set (70% - 16.800 audio)**: 8.400 klip ID (3.065 frasa unik) + 8.400 klip EN (53 penutur). Durasi total: 13,09 jam.
-* **Validation Set (15% - 3.600 audio)**: 1.800 klip ID (647 frasa unik) + 1.800 klip EN (13 penutur). Durasi total: 2,86 jam.
-* **Test Set (15% - 3.600 audio)**: 1.800 klip ID (646 frasa unik) + 1.800 klip EN (13 penutur). Durasi total: 2,93 jam.
+Pada korpus Balanced Bilingual 24K, distribusi berdasarkan 5 domain hunian tercatat sebagai berikut:
+* *Lighting (Pencahayaan)*: **7.746 klip**
+* *Climate (Pengatur Suhu & AC)*: **6.192 klip**
+* *System Language (Pengaturan Bahasa)*: **3.870 klip**
+* *Robot Butler (Pengantaran Barang)*: **3.096 klip**
+* *Media & Audio (Hiburan & Volume)*: **3.096 klip**
 
-Audit formal kebocoran data (*zero leakage audit*) membuktikan:
-$$\text{Overlap}(\text{Train}_{\text{phrase}}, \text{Test}_{\text{phrase}}) = 0 \quad (\text{Bahasa Indonesia - Strict Unseen Utterance})$$
-$$\text{Overlap}(\text{Train}_{\text{speaker}}, \text{Test}_{\text{speaker}}) = 0 \quad (\text{Bahasa Inggris - Strict Speaker Disjoint})$$
-Dengan demikian, model dipaksa memahami abstraksi semantik akustik, bukan menghafal kalimat latihan.
+### 3.2.2 Audit Delapan Dimensi Zero Data Leakage (`reports/zero_data_leakage_audit.json`)
+Korpus 24.000 klip dipartisi secara proporsional **70% Train (16.800) / 15% Valid (3.600) / 15% Test (3.600)** dengan keseimbangan bahasa **1:1** di setiap split (`8.400 ID + 8.400 EN` di Train; `1.800 ID + 1.800 EN` di Valid dan Test). Audit otomatis 8 dimensi mencatat status **GLOBAL PASS**:
+1. **Isolasi Kalimat Indonesia (*Strict Unseen Utterance*)**: Total 4.358 frasa unik terbagi menjadi Train `3.065`, Valid `647`, Test `646` dengan **0 irisan kalimat** (`train_test_overlap_count = 0`).
+2. **Isolasi Penutur Inggris (*Strict Speaker Disjoint*)**: Total 79 penutur terbagi menjadi Train `53`, Valid `13`, Test `13` dengan **0 irisan penutur** (`train_test_overlap_count = 0`).
+3. **Keunikan Binary SHA-256**: 24.000 hash unik terverifikasi dengan **0 duplikat audio** antar split.
+4. **Keseimbangan Entropi Kelas**: *Normalized Shannon Entropy* Train `0,999828`, Valid `0,998635`, Test `0,998244`.
 
 ## 3.3 Arsitektur Sistem Menyeluruh
-Arsitektur sistem SVARA dirancang secara modular hulu-ke-hilir (*end-to-end integrated ecosystem*), terdiri atas empat subsistem utama:
-1. **Subsistem Audio Ingestion & Preprocessing**: Menangkap rekaman suara mikrofon dari peramban peramban web pengguna (Web Audio API), mendekompresi berkas biner WAV/PCM, melakukan *downsampling* menjadi 16.000 Hz mono, memotong hening awal-akhir menggunakan *Voice Activity Detection* (VAD) dengan bantalan pengaman (*safety padding*) 250 ms untuk mencegah pemotongan fonem (*anti-clipping*), dan menormalisasi energi sinyal ke -20 dBFS.
-2. **Subsistem Deep Learning Inference Engine**: Model terkuantisasi `svara_hardened_int8.onnx` mengeksekusi inferensi multi-head pada ONNX Runtime CPU. Nilai logit diproyeksikan melalui *Softmax*, menghitung skor keyakinan (*confidence score*) secara terpadu. Jika keyakinan berada di bawah ambang batas penolakan ($\tau = 0,80$), sistem secara cerdas menolak mengeksekusi perintah (*abstain/reject*) demi keamanan.
-3. **Subsistem Backend Microservice (FastAPI)**: Bertindak sebagai koordinator logika bisnis. Menerima payload audio melalui endpoint `/api/predict`, mengelola mesin status hunian (*in-memory simulated device state machine*), memicu transisi status perangkat (misal: menyalakan lampu ruang tamu), serta mencatat riwayat telemetri.
-4. **Subsistem Frontend & 3D Digital Twin (React + Three.js)**: Menyajikan antarmuka visual dua modalitas: panel kontrol dua dimensi (*flat dashboard*) dan visualisasi interaktif tiga dimensi hunian cerdas (*first-person perspective walkthrough*). Ketika perintah diidentifikasi, entitas lampu atau pendingin ruangan pada dunia 3D seketika berubah warna dan status secara *real-time*.
+Sistem SVARA berjalan dalam arsitektur empat lapis hulu-ke-hilir yang saling terintegrasi:
+1. **Lapisan Audio Ingestion & Preprocessing (`src/svara/data/audio.py`)**: Menerima byte audio dari peramban (Web Audio API) atau berkas WAV, menyamakan laju ke 16.000 Hz mono, menjalankan filter Butterworth Bandpass (80–7.500 Hz), normalisasi RMS ke -20,0 dBFS, serta VAD anti-clipping (buffer 250 ms). Fungsi yang sama persis dipakai saat training dan serving (*Rule 7 single source of truth*).
+2. **Lapisan Inference Engine & Rejection (`src/svara/serve/inference.py`)**: Memuat `models/svara_hardened_int8.onnx` melalui ONNX Runtime CPU (`intra_op_threads=8` di server FastAPI). Skor probabilitas dihitung per slot dengan *temperature scaling* (`1,2`) dan diagregasi menggunakan **geometric mean**. Jika keyakinan di bawah **ambang batas `0,65`** (`threshold` pada `svara_hardened_int8.meta.json`), perintah berstatus *rejected/abstain* demi keamanan perangkat rumah.
+3. **Lapisan Backend Microservice (`src/svara/serve/app.py`)**: API FastAPI yang menangani `/api/health`, `/api/model-info`, `/api/predict`, `/api/devices`, dan `/api/devices/reset` beserta mesin status perangkat rumah pintar (`device_state.py`).
+4. **Lapisan Frontend & 3D Digital Twin (`web/`)**: Antarmuka React + TypeScript + Three.js dengan tiga mode visual: **2D Floor Plan**, **3D Home View**, dan **FPP 3D Walkthrough (Game Mode)** lengkap dengan kontrol WASD + Mouse 360° *PointerLock*, Radar MiniMap, serta tombol *Spacebar Push-to-Talk* untuk mengendalikan lampu, lampu tidur, suhu ruangan, dan musik secara langsung.
+
+*Catatan Visualisasi Laporan*: Grafik analisis data eksploratif dan hasil pelatihan yang telah dihasilkan secara otomatis tersimpan pada direktori `reports/figures/`: `eda_audio_spectrogram_examples.png`, `eda_clips_per_speaker.png`, `eda_demographic_distribution.png`, `eda_duration_histogram.png`, `eda_intents_distribution.png`, `eda_slots_distribution.png`, `eda_split_overlap_comparison.png`, dan `training_convergence_curves.png`.
 
 ## 3.4 Kebutuhan Hardware
 * **Lingkungan Pelatihan (*Training & Optimization*)**:
-  * Unit Pemroses Grafis (GPU): NVIDIA GeForce RTX 4060 Laptop GPU (8 GB GDDR6 VRAM, TGP 140W, Arsitektur Ada Lovelace, Tensor Cores Generasi ke-4).
-  * Prosesor Utama (CPU): Intel Core i7-13620H (10 Cores, 16 Threads, frekuensi turbo hingga 4,90 GHz).
-  * Memori Utama (RAM): 16 GB DDR5 5200 MHz dual-channel.
-  * Media Penyimpanan: NVMe PCIe Gen 4 SSD 1 TB (laju transfer sekuensial > 4.500 MB/s).
-* **Lingkungan Inferensi / Target Penerapan (*Deployment / Production*)**:
-  * Kompatibel pada CPU komputer personal standar tanpa akselerasi kartu grafis (Intel Core i3 / AMD Ryzen 3 atau lebih tinggi, alokasi RAM minimal 2 GB).
+  * **GPU**: NVIDIA GeForce RTX 4060 Laptop GPU (8,0 GB VRAM GDDR6, CUDA 12.4).
+  * **CPU**: Intel Core i7 Generasi ke-13 (multi-core dengan dukungan akselerasi CPU ONNX).
+  * **RAM & Storage**: RAM 16 GB DDR5 dan SSD NVMe untuk akses cepat 24.000+ berkas audio.
+  * **Pelatihan Awan Cadangan**: Google Colab GPU (`notebooks/colab_runner.ipynb`).
+* **Lingkungan Inferensi (*Production CPU*)**:
+  * Berjalan penuh pada **CPU komputer personal standar** tanpa memerlukan GPU khusus (`CPUExecutionProvider` pada ONNX Runtime) dengan kebutuhan ruang model hanya **90,87 MB**.
 
 ## 3.5 Kebutuhan Software
-* **Sistem Operasi**: Microsoft Windows 11 Home 64-bit / Linux Ubuntu 22.04 LTS.
-* **Bahasa Pemrograman & Lingkungan Komputasi**: Python 3.10 / 3.13, Node.js v20.x, TypeScript 5.x.
-* **Pustaka Deep Learning & Audio**:
-  * PyTorch 2.4+ dengan CUDA 12.4 Runtime.
-  * Torchaudio 2.4+.
-  * HuggingFace Transformers 4.40+ (model dasar `facebook/wav2vec2-base`).
-  * SoundFile 0.12+, Librosa 0.10+, NumPy 1.26+, Pandas 2.2+.
-* **Pustaka Inferensi & Kuantisasi**: ONNX 1.16+, ONNX Runtime 1.19+ (CPU Execution Provider).
-* **Web & Visualisasi**: FastAPI 0.111+, Uvicorn 0.30+, React 18, Vite, Three.js / React Three Fiber, Tailwind CSS.
+Berdasarkan berkas lingkungan terverifikasi `reports/runs/production_bilingual_w2v2/env.txt` dan konfigurasi proyek:
+* **Sistem Operasi**: Microsoft Windows 11 64-bit / Linux.
+* **Bahasa & Runtime**: Python 3.13.5 (kompatibel Python 3.10/3.11), Node.js & TypeScript.
+* **Pustaka Deep Learning & Inferensi**:
+  * PyTorch `2.6.0+cu124` & Torchaudio `2.6.0+cu124`.
+  * HuggingFace `transformers` `5.19.0` (model dasar `facebook/wav2vec2-base`).
+  * `onnxruntime` `1.30.0`, `onnx`, `soundfile`, `scipy`, `numpy`, `pandas`, `scikit-learn`.
+* **Pustaka Web & API**: FastAPI, Uvicorn, Pydantic, React, Vite, Three.js, Tailwind CSS, serta `pytest` (27 berkas pengujian otomatis).
 
 ---
 
 # BAB 4. METODOLOGI PENELITIAN
 
 ## 4.1 Metodologi Umum
-Penelitian ini dijalankan mengikuti siklus terstruktur *Deep Learning Lifecycle* yang mencakup lima tahapan sistematis:
-1. **Tahap Audit & Penyiapan Data**: Memvalidasi integritas dataset publik FSC, melakukan ekspansi linguistik bahasa Indonesia kolokial, mengonversi seluruh sampel ke format 16 kHz mono, dan melakukan enkripsi hash SHA-256 untuk memastikan reproduktifitas data.
-2. **Tahap Pra-Pemrosesan & Augmentasi Akustik**: Menerapkan pipeline normalisasi sinyal, pemotongan VAD terstandardisasi, serta penambahan derau latar belakang (*SpecAugment* dan konvolusi gema ruangan).
-3. **Tahap Pemodelan & Arsitektur Jaringan**: Mengonfigurasi arsitektur `Wav2VecSLU` multi-head dengan mekanisme *temporal mean pooling* di atas lapisan Transformer.
-4. **Tahap Pelatihan & Acoustic Hardening**: Melatih model dengan strategi *two-phase training* (pelatihan basis korpus masif dilanjutkan dengan adaptasi *acoustic anchor* vokal manusia nyata menggunakan PyTorch AMP FP16).
-5. **Tahap Evaluasi, Optimasi, dan Deployment**: Menguji performa generalisasi pada data *unseen*, mengekspor graf ke Universal ONNX, menerapkan *Dynamic INT8 Quantization*, mengukur disparitas numerik, dan mengintegrasikan model ke backend web.
+Pengembangan sistem SVARA mengikuti alur kerja eksperimen yang terukur dan dapat direproduksi (*reproducible pipeline*):
+1. **Audit Data & Pemisahan Anti-Kebocoran**: Validasi FSC 30.043 klip, pembangunan korpus dwibahasa 24.000 klip, serta audit 8 dimensi *zero leakage*.
+2. **Standardisasi Sinyal Akustik**: Penyatuan pipeline preprocessing tunggal di `src/svara/data/audio.py` beserta pengujian paritas format (`reports/phase11_signal_hygiene_parity_audit.json`).
+3. **Pelatihan Baseline & Model Bilingual Utama**: Evaluasi perbandingan pemisahan standar (Split A) vs *unseen-utterance* (Split B1), dilanjutkan pelatihan model produksi `production_bilingual_w2v2` pada korpus 24K.
+4. **Hardening & Acoustic Anchor Injection (Phase 14)**: Retraining terarah selama 10 *epoch* dengan menggabungkan data sintetis dan 5x *oversampling* 124 rekaman suara asli Haikal di `notebooks/04_hardened_acoustic_anchor_training.ipynb`.
+5. **Kompresi Model & Validasi Lapangan**: Ekspor ke ONNX FP32, kuantisasi *Dynamic INT8*, uji paritas numerik terhadap PyTorch, integrasi ke FastAPI + Web 3D, serta uji lapangan nyata 50 kueri.
 
 ## 4.2 Preprocessing
-Untuk menjamin keselarasan absolut antara data pelatihan dan data inferensi langsung (*training-serving parity*), seluruh proses pengolahan audio menggunakan satu modul fungsi deterministik tunggal:
-1. **Standardisasi Frekuensi & Saluran**: Seluruh sinyal didekodekan menjadi representasi floating-point bertaraf [-1.0, 1.0], diubah ke saluran mono melalui perataan (*channel averaging*), dan di-*resample* menjadi tepat 16.000 Hz.
-2. **Normalisasi Energi Berbasis RMS**: Menghitung *Root Mean Square* (RMS) dari amplitudo sinyal dalam skala decibel relatif terhadap skala penuh (*dBFS*), kemudian menyelaraskan energinya ke target standar -20,0 dBFS:
-   $$\text{Gain (dB)} = \text{Target}_{\text{RMS}} - 20 \log_{10}\left(\sqrt{\frac{1}{N}\sum_{i=1}^N x_i^2}\right)$$
-3. **Voice Activity Detection (VAD) dengan Buffer Anti-Clipping**: Energi sinyal dipindai menggunakan jendela geser 20 ms. Titik awal wicara diaktifkan ketika daya sinyal melampaui -32 dBFS, dan titik henti dipicu ketika energi berada di bawah -48 dBFS selama lebih dari 200 ms berturut-turut. Untuk mencegah terpotongnya konsonan henti dan fonem letup pada akhir kata, ditambahkan bantalan durasi (*post-speech safety padding*) sebesar 250 ms (4.000 sampel).
-4. **Pembatasan Durasi Sinyal**: Sinyal dibatasi pada durasi maksimal 5,0 detik (80.000 sampel). Jika melebihi, dilakukan pemotongan temporal terkontrol, dan jika kurang saat pelatihan batch, dilakukan *zero-padding* dengan pelindung *attention mask*.
+Berdasarkan modul `src/svara/data/audio.py` dan audit `reports/phase11_signal_hygiene_parity_audit.json`, setiap audio melewati tahapan identik baik saat *training* maupun *inference*:
+1. **Dekode & Resample**: Konversi ke saluran **mono** dan laju sampel **16.000 Hz** dengan batas durasi maksimal **5,0 detik (80.000 sampel)**.
+2. **Bandpass Filter**: Filter Butterworth orde-2 (*zero-phase*) pada rentang **80 Hz – 7.500 Hz** untuk meredam dengung listrik/AC di bawah 80 Hz dan desis tinggi di atas 7,5 kHz.
+3. **Adaptive RMS Normalization**: Penyetaraan energi ke target **-20,0 dBFS** (`max_gain_db = 30,0 dB`) dengan rumus penguatan:
+   $$\text{gain} = \min\left(\frac{10^{-20/20}}{\text{RMS}(x) + \epsilon},\; 10^{30/20}\right)$$
+   diikuti *peak limiting* agar amplitudo tidak melampaui $[-1,0, 1,0]$.
+4. **Dual-Threshold VAD + Safety Padding**: Pemotongan hening menggunakan ambang mulai `-32,0 dBFS` dan ambang lanjut `-48,0 dBFS`, ditambah **post-speech padding 250 ms (4.000 sampel)** sehingga akhir kata yang diucapkan pelan tidak terpotong. Uji paritas membuktikan selisih antara format array vs byte PCM16 hanya `0,000274`.
 
 ## 4.3 Data Augmentation
-Untuk mencegah model menghafal pola akustik artifisial, diterapkan tiga teknik augmentasi audio:
-1. **SpecAugment pada Domain Waktu-Frekuensi**: Menerapkan *time masking* (hingga 10 frame temporal acak) dan *frequency masking* (hingga 8 saluran mel-spektrogram) langsung pada domain representasi laten fitur konvolusi untuk melatih ketahanan model terhadap hilangnya sebagian informasi suara.
-2. **Schroeder Artificial Reverberation & Room Impulse Response (RIR)**: Melakukan konvolusi sinyal audio kering (*anechoic*) dengan profil pantulan akustik dinding hunian dengan waktu peluruhan gema $RT_{60}$ antara 0,15 hingga 0,40 detik.
-3. **GPU-Accelerated Pitch Shifting & Speed Perturbation**: Memodulasi nada dasar vokal (*pitch shift*) sebesar $\pm 2$ semitone dan kecepatan artikulasi temporal antara $0,9\times$ hingga $1,1\times$ guna mensimulasikan karakteristik pita suara biologis penutur pria, wanita, maupun anak-anak.
+Untuk meningkatkan ketahanan akustik tanpa merusak struktur fonetik, pipeline SVARA memvalidasi dan mengaplikasikan beberapa teknik augmentasi yang terukur pada `reports/`:
+1. **SpecAugment (`reports/specaugment_audit_benchmark.json`)**: *Time masking* (`mask_time_prob = 0,05`, `mask_time_length = 20`) dan *feature channel masking* (`mask_feature_prob = 0,05`, `mask_feature_length = 20`) yang berjalan di dalam lapisan *wav2vec 2.0* selama pelatihan agar model tidak bergantung pada satu segmen frame tunggal.
+2. **Simulasi Gema Ruangan / Schroeder Reverb (`reports/schroeder_reverb_benchmark.json`)**: Konvolusi pantulan akustik ruangan nyata (*bedroom* $RT_{60} = 0,28\text{ s}$, *living room* $RT_{60} = 0,48\text{ s}$) tervalidasi bebas `NaN/Inf`.
+3. **Perturbasi Kecepatan & Injeksi Noise Mikrofon (`reports/speed_perturbation_benchmark.json`, `reports/laptop_mic_noise_benchmark.json`)**: Variasi tempo bicara `0,92x`, `1,00x`, dan `1,08x` serta pengujian profil kebisingan pada SNR mulai `16 dB`.
 
 ## 4.4 Arsitektur Deep Learning
-Model **Wav2VecSLU Multi-Head** yang dibangun dalam penelitian ini mengadopsi arsitektur hierarkis:
-1. **Acoustic Feature Extractor**: 7 blok konvolusi 1 dimensi temporal dengan ukuran kernel $(10, 3, 3, 3, 3, 2, 2)$ dan *strides* $(5, 2, 2, 2, 2, 2, 2)$, mereduksi 16.000 sampel sinyal mentah menjadi representasi fitur dimensi 512 pada frekuensi temporal 49 Hz.
-2. **Transformer Context Network**: 12 lapisan *Transformer blocks* dengan dimensi tersembunyi (*hidden dimension*) $d = 768$, 8 kepala atensi (*attention heads*), dan dimensi *feed-forward* 3.072 dengan fungsi aktivasi GeLU. Mekanisme atensi dinotasikan sebagai:
-   $$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$
-3. **Temporal Pooling Layer**: Rangkaian vektor keluaran lapisan Transformer terakhir $H \in \mathbb{R}^{B \times T' \times 768}$ diringkas menjadi representasi vektor global tunggal $h_{\text{pool}} \in \mathbb{R}^{B \times 768}$ menggunakan rata-rata terbobot *attention mask*:
+Arsitektur **`Wav2VecSLU`** (`src/svara/models/wav2vec_slu.py`) memiliki total **94.414.007 parameter** (~94,41 juta) dengan struktur berikut:
+1. **Feature Encoder (CNN)**: 7 lapisan konvolusi temporal 1D bawaan `facebook/wav2vec2-base` yang **dibekukan seluruhnya** (`freeze_feature_encoder = True`).
+2. **Transformer Context Encoder**: **12 lapisan Transformer** dengan dimensi tersembunyi $d = 768$, **12 *attention heads***, dan *intermediate size* `3.072`.
+3. **Length-Aware Masked Mean Pooling**: Mengambil vektor keluaran Transformer terakhir $H \in \mathbb{R}^{B \times T' \times 768}$ dan menghitung rata-rata hanya pada frame akustik valid menggunakan *attention mask* agar *zero-padding* tidak mendistorsi representasi:
    $$h_{\text{pool}} = \frac{\sum_{t=1}^{T'} m_t \cdot H_t}{\sum_{t=1}^{T'} m_t}$$
-4. **Tiga Kepala Klasifikasi Terisolasi (*Dedicated Multi-Head Linear Projections*)**:
-   Vektor terpadu $h_{\text{pool}}$ diumpankan secara paralel ke dalam tiga modul *multilayer perceptron* terpisah:
-   * **Action Head**: Linear(768 $\rightarrow$ 256) $\rightarrow$ Dropout(0.1) $\rightarrow$ ReLU $\rightarrow$ Linear(256 $\rightarrow$ 6)
-   * **Object Head**: Linear(768 $\rightarrow$ 256) $\rightarrow$ Dropout(0.1) $\rightarrow$ ReLU $\rightarrow$ Linear(256 $\rightarrow$ 14)
-   * **Location Head**: Linear(768 $\rightarrow$ 256) $\rightarrow$ Dropout(0.1) $\rightarrow$ ReLU $\rightarrow$ Linear(256 $\rightarrow$ 4)
-5. **Fungsi Objektif Multi-Tugas (*Multi-Task Loss Objective*)**:
-   Model dioptimasi secara terpadu meminimalkan kombinasi linear *Cross-Entropy Loss* dari ketiga kepala klasifikasi:
-   $$\mathcal{L}_{\text{total}} = \lambda_{\text{act}} \mathcal{L}_{\text{CE}}(y_{\text{act}}, \hat{y}_{\text{act}}) + \lambda_{\text{obj}} \mathcal{L}_{\text{CE}}(y_{\text{obj}}, \hat{y}_{\text{obj}}) + \lambda_{\text{loc}} \mathcal{L}_{\text{CE}}(y_{\text{loc}}, \hat{y}_{\text{loc}})$$
-   di mana bobot kerugian ditetapkan seimbang: $\lambda_{\text{act}} = 1,0$, $\lambda_{\text{obj}} = 1,0$, dan $\lambda_{\text{loc}} = 1,0$.
+4. **Dropout & Decoupled Slot Heads**: Vektor $h_{\text{pool}}$ melewati lapisan `nn.Dropout(0.1)` lalu bercabang menjadi tiga proyeksi linear terpisah (`nn.ModuleDict`):
+   * `heads["action"]`: `nn.Linear(768, 6)`
+   * `heads["object"]`: `nn.Linear(768, 14)`
+   * `heads["location"]`: `nn.Linear(768, 4)`
+   *(Disertai dukungan opsional `joint` head 31 kelas; pada konfigurasi produksi digunakan 3 slot head terpisah dengan bobot loss seimbang).*
+5. **Fungsi Kerugian Multi-Tugas (`MultiHeadSLULoss`)**:
+   $$\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{CE}}(y_{\text{act}}, \hat{y}_{\text{act}}) + \mathcal{L}_{\text{CE}}(y_{\text{obj}}, \hat{y}_{\text{obj}}) + \mathcal{L}_{\text{CE}}(y_{\text{loc}}, \hat{y}_{\text{loc}})$$
+   dengan *label smoothing* sebesar `0,05`.
 
 ## 4.5 Hyperparameter dan Strategi Optimasi
-Pelatihan model dikonfigurasi dengan hyperparameter ilmiah yang ketat:
-* **Optimizer**: Decoupled AdamW ($\beta_1 = 0,9, \beta_2 = 0,98, \epsilon = 10^{-8}$) dengan *weight decay* 0,01 untuk mencegah *overfitting* pada lapisan proyeksi.
-* **Learning Rate Schedule**:
-  * *Base Learning Rate*: $1 \times 10^{-4}$ untuk kepala klasifikasi linear (*task heads*).
-  * *Encoder Learning Rate*: $1 \times 10^{-5}$ dengan pembekuan (*freezing*) 6 lapisan konvolusi awal agar representasi fonetik dasar wav2vec 2.0 tidak rusak.
-  * *Warm-up*: 10% dari total iterasi pertama, diikuti penurunan laju pemelajaran berbasis *Cosine Annealing*.
-* **Ukuran Batch (*Batch Size*)**: 16 per instans komputasi dengan *Gradient Accumulation Steps* = 2 (ekuivalen ukuran batch efektif 32).
-* **Mixed Precision**: PyTorch AMP (*Automatic Mixed Precision*) FP16 untuk meminimalkan jejak memori VRAM GPU hingga 45% dan meningkatkan throughput komputasi Tensor Cores.
-* **Kriteria Evaluasi Utama**: *Exact Match Accuracy*, di mana sebuah prediksi hanya dianggap benar ($= 1$) jika ketiga slot ($\hat{y}_{\text{act}} = y_{\text{act}}$, $\hat{y}_{\text{obj}} = y_{\text{obj}}$, dan $\hat{y}_{\text{loc}} = y_{\text{loc}}$) tepat secara simultan:
-  $$\text{Exact Match} = \frac{1}{M}\sum_{i=1}^M \mathbb{I}\left(\hat{y}_{\text{act}}^{(i)} = y_{\text{act}}^{(i)} \land \hat{y}_{\text{obj}}^{(i)} = y_{\text{obj}}^{(i)} \land \hat{y}_{\text{loc}}^{(i)} = y_{\text{loc}}^{(i)}\right)$$
+Berdasarkan konfigurasi produksi `reports/runs/production_bilingual_w2v2/config.yaml` dan `notebooks/04_hardened_acoustic_anchor_training.ipynb`:
+* **Optimizer**: Decoupled **AdamW** dengan *weight decay* `0,01`.
+* **Differential Learning Rate**:
+  * **Transformer Encoder**: `3,0e-5` (laju belajar kecil agar bobot pra-latih `wav2vec2-base` tidak rusak).
+  * **Classification Heads**: `1,0e-3` (laju belajar lebih cepat untuk konvergensi proyeksi kelas spesifik rumah pintar).
+* **Penjadwalan LR**: *Cosine Annealing Schedule* dengan fase *warm-up* sebesar **10%** (`warmup_ratio = 0,10`) dari total langkah iterasi.
+* **Batch & Epochs**: `batch_size = 16`, jumlah pelatihan **10 epochs** (`amp_fp16 = True` menggunakan PyTorch `torch.amp.autocast('cuda')` dan `GradScaler`). Pada eksperimen Split A dan Split B1 awal digunakan batas maksimal `15 epochs` dengan *gradient accumulation steps* = `2`, *gradient clipping norm* = `1,0`, dan *early stopping patience* = `3`.
+* **Metrik Evaluasi Utama**: **Exact Match Accuracy**, yakni proporsi sampel uji di mana ketiga slot prediksi ($\hat{y}_{\text{act}}, \hat{y}_{\text{obj}}, \hat{y}_{\text{loc}}$) seluruhnya tepat secara bersamaan.

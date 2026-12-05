@@ -30,14 +30,14 @@ ATURAN MUTLAK DESAIN, STRUKTUR, DAN KEJUJURAN DATA:
 
 3. Susunan 12 Slide Wajib (Bilingual/Indonesia Akademis Ringkas):
    - Slide 1: Sampul (Judul, Tim Yoga & Haikal, UMB, Link GitHub).
-   - Slide 2: Masalah Nyata & Kelemahan Cascaded ASR+NLU [Visual: Diagram Alur Cascaded vs End-to-End].
-   - Slide 3: Audit FSC: Jebakan 100% Overlap Kalimat [Visual: `eda_split_overlap_comparison.png`].
+   - Slide 2: Masalah Nyata & Alur Perjalanan SVARA (FSC Inggris -> Neural TTS -> Suara Asli Haikal) [Visual: Timeline Evolusi 5 Babak + Cascaded vs End-to-End].
+   - Slide 3: Audit FSC & Strategi Awal Neural TTS (4.495 Frasa -> 26.970 Klip Augmentasi) [Visual: `eda_split_overlap_comparison.png`].
    - Slide 4: Korpus Bilingual 24K & 8 Dimensi Zero Data Leakage [Visual: `eda_intents_distribution.png` & Donut Chart 12K ID vs 12K EN].
-   - Slide 5: Arsitektur Wav2Vec 2.0 + 3 Slot Heads + Signal Hygiene [Visual: Diagram Blok Arsitektur Audio -> CNN Frozen -> 12 Transformer -> 3 Linear Heads].
-   - Slide 6: Evaluasi Jujur: Evolusi Akurasi & Split A vs Split B1 [Visual: Bar Chart Perbandingan 0,83% -> 81,94% -> 92,26% -> 95,87% -> 99,14%].
-   - Slide 7: Phase 14 Acoustic Anchor Injection (124 Suara Asli Haikal) [Visual: `eda_audio_spectrogram_examples.png` & `training_convergence_curves.png`].
+   - Slide 5: Arsitektur Wav2Vec 2.0 + 3 Slot Heads + Signal Hygiene (3,5s -> 5s, VAD -48 dBFS) [Visual: Diagram Blok Audio -> CNN Frozen -> 12 Transformer -> 3 Linear Heads].
+   - Slide 6: Evaluasi Jujur: Evolusi Akurasi & Split A vs Split B1 [Visual: Bar Chart 0,83% -> 81,94% -> 92,26% -> 95,87% -> 99,14%].
+   - Slide 7: Benturan Dunia Nyata (*Synthetic Prosody Trap*) -> GPU Pitch Shift + 124 Suara Asli Haikal [Visual: `eda_audio_spectrogram_examples.png` & `training_convergence_curves.png`].
    - Slide 8: Kompresi Produksi ONNX Dynamic INT8 [Visual: Infographic 360,34 MB -> 90,87 MB (3,97x) + Parity 0,000001].
-   - Slide 9: Hasil Uji Lapangan Nyata 50 Kueri [Visual: Bar Chart per Domain (100/100/100/90/70%) & Gaya Tutur (14/14 colloquial)].
+   - Slide 9: Hasil Uji Lapangan Nyata 50 Kueri (Lonjakan 78% -> 92%) [Visual: Bar Chart Sebelum vs Sesudah Retraining + Breakdown Domain 100/100/100/90/70%].
    - Slide 10: Error Analysis Jujur: Membedah 4 Kasus Gagal dari 50 Kueri [Visual: Tabel 4 Kasus ID 3, 9, 10, 18 & Insight Perbaikan].
    - Slide 11: Implementasi Web Full-Stack & 3D Smart Home Walkthrough [Visual: Diagram FastAPI + React/Three.js + Slot Screenshot 2D/3D/FPP].
    - Slide 12: Kesimpulan Utama & Rencana Pengembangan Selanjutnya [Visual: Summary KPI Cards & Roadmap 3 Poin].

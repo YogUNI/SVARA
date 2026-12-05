@@ -256,17 +256,17 @@ Selain itu, pengujian inferensi CPU secara penuh pada 50 kueri lapangan nyata me
 
 ## 7.3 Pengujian Lapangan Nyata (*Real-World Field Test*)
 
-Pengujian dunia nyata (*SVARA Real-World 5-Domain Field Test*) dijalankan pada tanggal **7 November 2026** (`2026-11-07T05:21:22Z`, tercatat pada `reports/real_world_field_test_results.json`) terhadap model **`models/svara_hardened_int8.onnx`** menggunakan **50 kueri uji** yang tersebar merata pada 5 domain (10 kueri per domain) dan beragam variasi intonasi bicara (`colloquial`, `calm`, `rising_pitch`, `fast`, dan `formal`):
+Pengujian dunia nyata (*SVARA Real-World 5-Domain Field Test*) dilaksanakan pada tanggal **6 November 2026** (sebelum *full 10-epoch RTX 4060 retraining*) dan diuji ulang secara resmi pada tanggal **7 November 2026** (`2026-11-07T05:21:22Z`, tercatat pada `reports/real_world_field_test_results.json`) terhadap model final **`models/svara_hardened_int8.onnx`** menggunakan **50 kueri uji** yang tersebar merata pada 5 domain (10 kueri per domain) dan beragam variasi intonasi bicara (`colloquial`, `calm`, `rising_pitch`, `fast`, dan `formal`):
 
-**Tabel 7.2** Ringkasan Umum Uji Lapangan 50 Kueri (`real_world_field_test_results.json`)
-| Metrik Uji Lapangan | Hasil Terukur |
-| :--- | :---: |
-| **Total Sampel Uji** | **50 kueri** |
-| **Prediksi Tepat Sempurna (*Exact Match*)** | **46 / 50 (92,00%)** |
-| **Acceptance Rate (`threshold = 0,65`)** | **100,00%** (50/50 diterima) |
-| **Akurasi Slot Action** | **100,00% (50/50 tepat)** |
-| **Mean Latency / P95 Latency** | **3.070,71 ms** / **4.838,53 ms** |
-| **Real-Time Factor (RTF)** | **1,2283** |
+**Tabel 7.2** Perbandingan Uji Lapangan 50 Kueri Sebelum vs Sesudah Retraining Penuh RTX 4060
+| Metrik Uji Lapangan | Sebelum Retraining Penuh (6 Nov 2026) | Sesudah Retraining Hardened Final (7 Nov 2026) | Peningkatan |
+| :--- | :---: | :---: | :---: |
+| **Total Sampel Uji** | 50 kueri | **50 kueri** | - |
+| **Prediksi Tepat Sempurna (*Exact Match*)** | 39 / 50 (**78,00%**) | **46 / 50 (92,00%)** | **+14,00% (+7 kueri)** |
+| **Acceptance Rate (`threshold = 0,65`)** | 96,00% | **100,00%** (50/50 diterima) | **+4,00%** |
+| **Akurasi Domain Appliances / Media / System** | 60% / 80% / 90% | **100% / 100% / 100%** | Tuntas 30/30 |
+| **Akurasi Slot Action (Keseluruhan)** | - | **100,00% (50/50 tepat)** | - |
+| **Mean Latency / P95 Latency (CPU Final)** | - | **3.070,71 ms** / **4.838,53 ms** | RTF **`1,2283`** |
 
 **Tabel 7.3** Rincian Akurasi per Domain & per Gaya Tutur pada Uji Lapangan 50 Kueri
 | Kategori Breakdown | Sub-Kategori | Jumlah Tepat / Total | Akurasi (%) | Mean Latency (ms) |

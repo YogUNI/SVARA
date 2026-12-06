@@ -11,8 +11,8 @@
 Pengembangan, pelatihan, kuantisasi, dan pengujian sistem SVARA dilaksanakan pada lingkungan perangkat keras dan perangkat lunak yang tercatat langsung di `reports/runs/production_bilingual_w2v2/env.txt` dan keluaran Cell 1 `notebooks/04_hardened_acoustic_anchor_training.ipynb`:
 
 1. **Lingkungan Perangkat Keras (*Hardware Environment*)**:
-   * **GPU Utama Pelatihan**: **NVIDIA GeForce RTX 4060 Laptop GPU** dengan **8,00 GB VRAM** dan dukungan akselerasi Tensor Core FP16 (CUDA Version `12.4`).
-   * **Mesin Pelatihan & Server Uji Lokal**: Laptop prosesor multi-core dengan sistem operasi Windows (`CPUExecutionProvider` untuk pengujian ONNX Runtime).
+   * **GPU Utama Pelatihan**: **NVIDIA GeForce RTX 4060 Laptop GPU** (`8.188 MiB` / ~8,00 GB VRAM) dengan dukungan akselerasi Tensor Core FP16 (CUDA Version `12.4`).
+   * **Mesin Pelatihan & Server Uji Lokal**: Laptop Axioo Pongo dengan prosesor **`12th Gen Intel(R) Core(TM) i7-12650H`**, RAM **`16 GB`** (`15,73 GB` terbaca sistem), dan sistem operasi Windows (`CPUExecutionProvider` untuk pengujian ONNX Runtime).
    * **Lingkungan Pelatihan Sekunder (Awan)**: Google Colab GPU melalui skrip `notebooks/colab_runner.ipynb` untuk sinkronisasi repositori dan eksperimen awal.
 
 2. **Lingkungan Perangkat Lunak & Versi Pustaka (*Software Environment*)**:
@@ -179,14 +179,14 @@ Berangkat dari *warm-start* bobot `reports/models/best_slu_model.pt`, model dila
 
 > **Catatan Metodologis Penting (Anti-Overclaiming)**: Angka validasi **100,00%** pada Tabel 6.2 merupakan ukuran **penyerapan/kalibrasi domain akustik (*acoustic anchor absorption*)** karena 124 rekaman suara Haikal tersebut turut diinjeksi sebanyak 5x ke dalam batch data latih agar model mengenali karakter intonasi lokal santai/gaul. Angka tersebut **tidak diklaim sebagai akurasi generalisasi data baru (*unseen*)**. Kemampuan generalisasi murni pada data yang tidak pernah dilihat model dievaluasi secara ketat pada Sub-bab 6.3 (*Unseen Test* 3.600 sampel), Sub-bab 6.4 (Split B1 FSC), dan Sub-bab 7.3 (*Real-World Field Test* 50 sampel).
 
-## 6.2 Analisis Kesalahan & Pola Prediksi Slot
+## 6.2 Confusion Matrix & Pemetaan Kesalahan Slot
 
-Pengamatan pada log pengujian (`reports/multidomain_test_results.json` dan `reports/real_world_field_test_results.json`) memperlihatkan pola kinerja tiap kepala klasifikasi:
+Karena ruang keluaran SVARA tersusun atas tiga slot independen (`action` 6 kelas, `object` 14 kelas, `location` 4 kelas) yang membentuk 31 *intent* kanonikal, pemetaan kesalahan dilakukan melalui rincian akurasi per-slot serta pola tertukarnya prediksi (*confusion pairs*) pada log pengujian (`reports/multidomain_test_results.json` dan `reports/real_world_field_test_results.json`) — alih-alih sekadar menampilkan matriks 31×31 yang padat:
 1. **Slot Action (6 Kelas)**: Mencapai **99,31%** pada Combined Test 3.600 sampel (**99,50%** ID, **99,17%** EN), serta mencapai **100,00% (50/50 tepat)** pada pengujian lapangan nyata 50 kueri. Penanda kata kerja perintah (*nyalain/matikan/naikkan/turunkan*) sangat distingtif di domain akustik.
-2. **Slot Object (14 Kelas)**: Mencapai **99,89%** pada Combined Test (**100,00%** Unseen ID, **99,78%** FSC EN). Namun pada uji lapangan nyata, terdapat batas semantik halus yang masih menjadi tantangan utama, yaitu membedakan kata benda umum `lights` vs `lamp` serta potensi tertukarnya frasa *"semua/seluruh lampu"* dengan objek media `music`.
-3. **Slot Location (4 Kelas)**: Mencapai **99,83%** pada Combined Test (**100,00%** Unseen ID, **99,67%** FSC EN). Kesalahan minor muncul pada ujaran universal seperti *"seluruh ruangan"* (`none`) yang sesekali tertarik ke kelas ruangan spesifik (`washroom`).
+2. **Slot Object (14 Kelas)**: Mencapai **99,89%** pada Combined Test (**100,00%** Unseen ID, **99,78%** FSC EN). Namun pada uji lapangan nyata, terdapat dua pola tertukarnya prediksi (*confusion pairs*) utama: `lights` $\rightarrow$ `music` pada frasa universal *"semua/seluruh lampu"* (`2` kasus), serta `lamp` $\rightarrow$ `lights` pada kueri *"lampu meja"* (`1` kasus).
+3. **Slot Location (4 Kelas)**: Mencapai **99,83%** pada Combined Test (**100,00%** Unseen ID, **99,67%** FSC EN). Satu-satunya kekeliruan lokasi di uji lapangan muncul pada `none` $\rightarrow$ `washroom` saat memprediksi ujaran universal *"seluruh ruangan"* (`1` kasus).
 
-## 6.3 Evaluasi Kinerja Komprehensif
+## 6.3 Evaluasi Kinerja
 
 Tabel 6.3 menyajikan rekapitulasi jujur seluruh evolusi pengujian model dari eksperimen awal bahasa Indonesia hingga model produksi dwibahasa 24K (bersumber dari `reports/runs/bilingual_indonesian_w2v2/test_metrics.json`, `reports/runs/robust_bilingual_w2v2/test_metrics.json`, dan `reports/multidomain_test_results.json`):
 
@@ -202,7 +202,7 @@ Tabel 6.3 menyajikan rekapitulasi jujur seluruh evolusi pengujian model dari eks
 
 Kenaikan akurasi Indonesia dari **81,94%** $\rightarrow$ **92,26%** $\rightarrow$ **99,50%** membuktikan bahwa ekspansi korpus ke 12.000 klip Indonesia terisolasi disertai higienitas sinyal (-20 dBFS & bandpass filter) mampu menutup kesenjangan performa secara signifikan.
 
-## 6.4 Studi Pembandingan Split Standar vs Unseen-Utterance (FSC)
+## 6.4 Ablation Study (Split A vs Split B1 & Kontrol Baseline)
 
 Untuk membuktikan perbedaan antara split standar (di mana kalimat uji muncul di pelatihan) dan split jujur *unseen-utterance* (Split B1), hasil seluruh eksekusi tercatat pada `reports/metrics/summary.json` dan `reports/tables/table_ablation.md`:
 
@@ -222,7 +222,7 @@ Untuk membuktikan perbedaan antara split standar (di mana kalimat uji muncul di 
 ## 6.5 Analisis Hasil & Mekanisme Penolakan (*Reject Threshold*)
 Berdasarkan metadata resmi `models/svara_hardened_int8.meta.json`, sistem menghitung skor keyakinan gabungan dari ketiga kepala slot menggunakan **geometric mean** dengan *temperature scaling* `T = 1,2`:
 $$\text{Confidence}_{\text{overall}} = \left(\max P_T(\text{action}) \cdot \max P_T(\text{object}) \cdot \max P_T(\text{location})\right)^{1/3}$$
-Sistem menetapkan ambang batas penolakan resmi pada **$\tau = 0,65$**. Apabila $\text{Confidence}_{\text{overall}} < 0,65$, prediksi ditolak (*abstain/rejected*) dan tidak ada perangkat rumah pintar yang diaktifkan.
+Sistem menetapkan ambang batas penolakan resmi pada **$\tau = 0,65$**. Apabila $\text{Confidence}_{\text{overall}} < 0,65$, prediksi ditolak (*abstain/rejected*) dan tidak ada perangkat rumah pintar yang diaktifkan. Catatan jujur dari pengujian lapangan: pada 50 kueri valid di Tabel 7.3 seluruhnya diterima (`100%` acceptance rate); evaluasi kuantitatif khusus suara di luar domain (*out-of-domain* / percakapan bebas) direkomendasikan sebagai lanjutan untuk mengukur *false-accept rate* secara terpisah.
 
 ---
 
@@ -283,7 +283,7 @@ Pengujian dunia nyata (*SVARA Real-World 5-Domain Field Test*) dilaksanakan pada
 | **Per Gaya Tutur** | `formal` (Baku) | 0 / 1 | **0,00%** | - |
 
 *Analisis Rinci 4 Kasus Kegagalan (Error Analysis)*:
-Dari 50 kueri lapangan, tepat 4 kasus mengalami kesalahan prediksi slot (ketiganya masih tepat 100% di slot `action`):
+Dari 50 kueri lapangan, tepat 4 kasus mengalami kesalahan prediksi slot (keempatnya masih tepat 100% di slot `action`):
 1. **Test ID 3** (`Lighting`, `calm`): *"Matikan semua lampu"* $\rightarrow$ Target: `(deactivate, lights, none)` | Prediksi: `(deactivate, music, none)` (Conf: `0,8253`).
 2. **Test ID 9** (`Lighting`, `formal`): *"Padamin seluruh lampu rumah"* $\rightarrow$ Target: `(deactivate, lights, none)` | Prediksi: `(deactivate, music, none)` (Conf: `0,8253`).
 3. **Test ID 10** (`Lighting`, `calm`): *"Lampu meja tolong dimatikan"* $\rightarrow$ Target: `(deactivate, lamp, none)` | Prediksi: `(deactivate, lights, none)` (Conf: `0,9290`).
@@ -346,7 +346,10 @@ Berdasarkan perancangan arsitektur, eksperimen pelatihan, kuantisasi model, sert
 
 # LAMPIRAN
 
-## Lampiran A: Daftar 31 Intent Kanonikal Rumah Pintar pada SVARA
+## Lampiran A — Source Code
+Cuplikan inti telah disajikan pada Sub-bab 5.3, sedangkan keseluruhan kode sumber terorganisasi pada modul `src/svara/` (`data/audio.py`, `models/wav2vec_slu.py`, `serve/app.py`, `serve/inference.py`, `serve/device_state.py`), skrip CLI (`scripts/`), notebook eksperimen (`notebooks/`), 27 berkas pengujian (`tests/`), dan antarmuka Web 3D (`web/`).
+
+## Lampiran B — Dataset (Daftar 31 Intent Kanonikal & Aset Visual)
 1. `activate lamp none` — Menyalakan lampu meja.
 2. `activate lights bedroom` — Menyalakan lampu kamar tidur.
 3. `activate lights kitchen` — Menyalakan lampu dapur.
@@ -379,14 +382,16 @@ Berdasarkan perancangan arsitektur, eksperimen pelatihan, kuantisasi model, sert
 30. `increase heat washroom` — Menaikkan suhu kamar mandi.
 31. `increase volume none` — Membesarkan volume audio.
 
-## Lampiran B: Daftar Aset Visual & Tangkapan Layar Sistem
-* **Grafik EDA & Pelatihan (`reports/figures/`)**:
-  * `eda_audio_spectrogram_examples.png`, `eda_clips_per_speaker.png`, `eda_demographic_distribution.png`, `eda_duration_histogram.png`, `eda_intents_distribution.png`, `eda_slots_distribution.png`, `eda_split_overlap_comparison.png`, dan `training_convergence_curves.png`.
-* **Antarmuka Web & 3D Digital Twin (`web/`)**:
-  * Tampilan 2D Floor Plan, 3D Home View, serta FPP 3D Walkthrough (WASD + Mouse 360° + Spacebar Push-to-Talk).
+### Aset Visual Eksperimen (`reports/figures/`)
+* `eda_audio_spectrogram_examples.png`, `eda_clips_per_speaker.png`, `eda_demographic_distribution.png`, `eda_duration_histogram.png`, `eda_intents_distribution.png`, `eda_slots_distribution.png`, `eda_split_overlap_comparison.png`, dan `training_convergence_curves.png`.
+* **Antarmuka Web & 3D Digital Twin (`web/`)**: Tampilan 2D Floor Plan, 3D Home View, serta FPP 3D Walkthrough (WASD + Mouse 360° + Spacebar Push-to-Talk).
 
-## Lampiran C: Tautan Repositori, Training Log, & Video Demonstrasi
-* **GitHub Repository**: `https://github.com/YogUNI/SVARA`
-* **Artifact Model Deployment**: `models/svara_hardened_int8.onnx` (90,87 MB) & `models/svara_hardened_int8.meta.json`
-* **Artifact Log Resmi**: `reports/runs/production_bilingual_w2v2/train_log.csv`, `reports/metrics/summary.json`, `reports/real_world_field_test_results.json`, dan `notebooks/04_hardened_acoustic_anchor_training.ipynb`
-* **Video Demonstrasi**: [Isikan Tautan Video Demonstrasi Tim]
+## Lampiran C — Training Log
+* `reports/runs/production_bilingual_w2v2/train_log.csv`, `reports/metrics/summary.json`, `reports/tables/table_ablation.md`, `reports/real_world_field_test_results.json`, dan `notebooks/04_hardened_acoustic_anchor_training.ipynb`.
+
+## Lampiran D — GitHub Repository
+* **Tautan Resmi**: `https://github.com/YogUNI/SVARA`
+* **Artifact Model Deployment**: `models/svara_hardened_int8.onnx` (90,87 MB) & `models/svara_hardened_int8.meta.json`.
+
+## Lampiran E — Video Demonstrasi
+* **Tautan Video Demonstrasi Tim**: [Isikan Tautan Video Demonstrasi Tim]

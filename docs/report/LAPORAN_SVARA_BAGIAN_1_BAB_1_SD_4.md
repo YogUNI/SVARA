@@ -8,7 +8,7 @@
 * **Judul Proyek**: SVARA: Pengembangan Sistem Spoken Language Understanding Berbasis Arsitektur Wav2Vec 2.0 Multi-Head Classifier untuk Pengendalian Perangkat Rumah Pintar Bilingual Real-Time
 * **Nama Mahasiswa**: 
   1. Yoga Gusti Rachmadi (Lead Machine Learning Engineer, Training, Quantization, Backend FastAPI, & Frontend 3D Smart Home)
-  2. Haikal (Acoustic Data Engineer, 124 Rekaman Vokal Manusia Asli, QA Web Demo, & Field Testing)
+  2. Muhammad Vicky Haikal (Acoustic Data Engineer, 124 Rekaman Vokal Manusia Asli, QA Web Demo, & Field Testing)
 * **NIM**: 
   1. [Isikan NIM Yoga]
   2. [Isikan NIM Haikal]
@@ -17,7 +17,7 @@
 * **Perguruan Tinggi**: Universitas Mercu Buana
 * **Mata Kuliah**: Pembelajaran Mendalam (*Deep Learning*)
 * **Dosen Pengampu**: [Isikan Nama Dosen Pengampu & Gelar]
-* **Semester / Tahun Akademik**: Ganjil / 2025–2026
+* **Semester / Tahun Akademik**: Ganjil / 2026–2027
 * **Tautan Repositori GitHub**: https://github.com/YogUNI/SVARA
 * **Tautan Video Demonstrasi**: [Isikan Tautan Video YouTube/Drive]
 
@@ -191,9 +191,10 @@ Sistem SVARA berjalan dalam arsitektur empat lapis hulu-ke-hilir yang saling ter
 
 ## 3.4 Kebutuhan Hardware
 * **Lingkungan Pelatihan (*Training & Optimization*)**:
-  * **GPU**: NVIDIA GeForce RTX 4060 Laptop GPU (8,0 GB VRAM GDDR6, CUDA 12.4).
-  * **CPU**: Intel Core i7 Generasi ke-13 (multi-core dengan dukungan akselerasi CPU ONNX).
-  * **RAM & Storage**: RAM 16 GB DDR5 dan SSD NVMe untuk akses cepat 24.000+ berkas audio.
+  * **Perangkat Utama**: Laptop Axioo Pongo (Sistem Operasi Windows 64-bit).
+  * **GPU**: NVIDIA GeForce RTX 4060 Laptop GPU (`8.188 MiB` / ~8,0 GB VRAM, CUDA `12.4`).
+  * **CPU**: `12th Gen Intel(R) Core(TM) i7-12650H`.
+  * **RAM & Storage**: RAM `16 GB` (`15,73 GB` terbaca sistem) dan penyimpanan SSD untuk akses dataset `24.000+` berkas audio.
   * **Pelatihan Awan Cadangan**: Google Colab GPU (`notebooks/colab_runner.ipynb`).
 * **Lingkungan Inferensi (*Production CPU*)**:
   * Berjalan penuh pada **CPU komputer personal standar** tanpa memerlukan GPU khusus (`CPUExecutionProvider` pada ONNX Runtime) dengan kebutuhan ruang model hanya **90,87 MB**.
